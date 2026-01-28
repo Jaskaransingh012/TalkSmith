@@ -1,0 +1,16 @@
+@import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap');
+
+
+
+body {
+  background: linear-gradient(rgba(255, 255, 255, 0.7), rgba(255,255,255,0.7)), url(' ../src/assets/background.png');
+  background-repeat: no-repeat; /* Prevents the image from tiling */
+  background-position: center; /* Centers the image on the page */
+  background-size: cover; /* Scales the image to cover the entire viewport */
+  background-attachment: fixed;
+  font-family: "Playfair Display", serif;
+  font-optical-sizing: auto;
+  font-weight: 400;
+  font-style: normal;
+}
