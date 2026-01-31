@@ -6,9 +6,9 @@ import { useEffect, useRef, useState } from "react";
 
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ScrollTimeline } from "@/components/lightswind/scroll-timeline";
+import  {ScrollTimeLine}  from "@/components/lightswind/scroll-timeline";
 import GravityDemo from "@/components/Gravity";
-import Orb from "@/components/Orb/Orb";
+// import Orb from "@/components/Orb/Orb";
 import { LightRays } from "@/components/ui/light-rays";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -91,7 +91,7 @@ export default function Home() {
 
   return (
     <div style={{
-      background: "linear-gradient(180deg, #1a1a1a, #0b0b0b)",
+      background: "#e5e9eb",
       minHeight: '200vh',
       padding: '0'
     }}>
@@ -113,14 +113,7 @@ export default function Home() {
 
 
       <div className="bg-black w-[90vw] mx-auto rounded-[50px] mt-20">
-        <ScrollTimeline
-          events={events}
-          title="My Journey"
-          subtitle="Scroll to explore the timeline"
-          progressIndicator={true}
-          cardAlignment="alternating"
-          revealAnimation="fade"
-        />
+        <ScrollTimeLine />
       </div>
 
 

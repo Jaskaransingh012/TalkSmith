@@ -1,103 +1,114 @@
 'use client'
 
-import { useRef } from "react"
-import { motion, useScroll, useTransform } from 'framer-motion'
-import { ArrowDown } from "lucide-react"
-import { cn } from "@/lib/utils";
-import { useState } from "react";
+import { useEffect, useRef } from 'react'
+import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { motion } from 'framer-motion'
 
-export const Component = () => {
-    // Array of section data
-    const sections = [
+gsap.registerPlugin(ScrollTrigger)
+
+const features = [
+  {
+    title: "Train Like the Interview Is Real",
+    desc: "Experience high-pressure AI interviews that adapt in real time — tone, difficulty, follow-ups — just like a real interviewer.",
+    image: "/Real-interview.png"
+  },
+  {
+    title: "Role-Aware Interview Intelligence",
+    desc: "Frontend, Backend, Data, System Design — the AI understands the role, stack, and expectations before you even speak.",
+    image: "https://cdn.cosmos.so/f827788c-038d-4257-8167-759e819f846d?format=jpeg"
+  },
+  {
+    title: "Instant Feedback. Brutally Honest.",
+    desc: "Get structured feedback on confidence, clarity, correctness, hesitation, and communication — seconds after the interview ends.",
+    image: "https://cdn.cosmos.so/20351bef-4a9c-4dcc-81d8-e59c84058944?format=jpeg"
+  }
+]
+
+export default function FuturisticScrollShowcase() {
+  const sectionsRef = useRef<HTMLDivElement[]>([])
+
+  useEffect(() => {
+    sectionsRef.current.forEach((section, i) => {
+      const image = section.querySelector('.feature-image')
+      const content = section.querySelector('.feature-content')
+
+      gsap.fromTo(
+        image,
+        { scale: 1.2, clipPath: 'inset(0 100% 0 0)' },
         {
-            id: 1,
-            title: "Real Interview. Zero Pressure.",
-            description: "Lorem ipsum, dolor sit amet consectetur adipisicing elit. Ab maxime sequi, pariatur illum, adipisci ullam optio quod tempora necessitatibus consectetur eaque deleniti id totam possimus unde dolorum inventore incidunt. Ea.",
-            imageUrl: '/Real-interview.png',
-            reverse: false
-        },
-        {
-            id: 2,
-            title: "Role-Based Interview Simulation",
-            description: "Lorem ipsum, dolor sit amet consectetur adipisicing elit. Ab maxime sequi, pariatur illum, adipisci ullam optio quod tempora necessitatibus consectetur eaque deleniti id totam possimus unde dolorum inventore incidunt. Ea.",
-            imageUrl: 'https://cdn.cosmos.so/f827788c-038d-4257-8167-759e819f846d?format=jpeg',
-            reverse: true
-        },
-        {
-            id: 3,
-            title: "Real-Time Pressure, Real Growth",
-            description: "Lorem ipsum, dolor sit amet consectetur adipisicing elit. Ab maxime sequi, pariatur illum, adipisci ullam optio quod tempora necessitatibus consectetur eaque deleniti id totam possimus unde dolorum inventore incidunt. Ea.",
-            imageUrl: 'https://cdn.cosmos.so/20351bef-4a9c-4dcc-81d8-e59c84058944?format=jpeg',
-            reverse: false
+          scale: 1,
+          clipPath: 'inset(0 0% 0 0)',
+          scrollTrigger: {
+            trigger: section,
+            start: 'top 70%',
+            end: 'bottom 40%',
+            scrub: true
+          }
         }
-    ]
+      )
 
-    // Create refs and animations for each section
-    const sectionRefs = sections.map(() => useRef(null));
-    
-    const scrollYProgress = sections.map((_, index) => {
-        return useScroll({
-            target: sectionRefs[index],
-            offset: ["start end", "center start"]
-        }).scrollYProgress;
-    });
-
-    // Create animations for each section
-    const opacityContents = scrollYProgress.map(progress => 
-        useTransform(progress, [0, 0.7], [0, 1])
-    );
-    
-    const clipProgresses = scrollYProgress.map(progress => 
-        useTransform(progress, [0, 0.7], ["inset(0 100% 0 0)", "inset(0 0% 0 0)"])
-    );
-    
-    const translateContents = scrollYProgress.map(progress => 
-        useTransform(progress, [0, 1], [-50, 0])
-    );
+      gsap.fromTo(
+        content,
+        { y: 80, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          scrollTrigger: {
+            trigger: section,
+            start: 'top 75%',
+            end: 'top 45%',
+            scrub: true
+          }
+        }
+      )
+    })
+  }, [])
 
   return (
-    <div>
-      {/* <div className='min-h-screen w-screen flex flex-col items-center justify-center'>
-        <h1 className='text-6xl max-w-2xl text-center'>PARALLAX SCROLL FEATURE SECTION</h1>
-        <p className='mt-20 flex items-center gap-1.5 text-sm'>SCROLL <ArrowDown size={15} /></p>
-      </div> */}
-      {/* <ScrollSection /> */}
-       <div className="flex flex-col md:px-25 px-25">
-            {sections.map((section, index) => (
-                <div 
-                    key={section.id}
-                    ref={sectionRefs[index]} 
-                    className={`h-[70vh] flex items-center justify-content md:gap-10 gap-10 px-25  ${section.reverse ? 'flex-row-reverse' : ''}`}
-                >
-                    <motion.div className={"w-2/3"} style={{ y: translateContents[index] }}>
-                        <div className="text-6xl">{section.title}</div>
-                        <motion.p 
-                            style={{ y: translateContents[index] }} 
-                            className="text-white/70 max-w-sm mt-10"
-                        >
-                            {section.description}
-                        </motion.p>
-                    </motion.div>
-                    <motion.div 
-                        style={{ 
-                            opacity: opacityContents[index],
-                            clipPath: clipProgresses[index],
-                        }}
-                        className="relative"
-                    >
-                        <img 
-                            src={section.imageUrl} 
-                            className="size-100 object-cover rounded-sm" 
-                            alt={`Section ${section.id}` }
-                        />
-                    </motion.div>
-                </div>
-            ))}
+    <section className="relative flex flex-col gap-[30vh] px-24 py-40 bg-white overflow-hidden rounded-3xl">
+      
+      {/* Subtle pencil-sketch ambient */}
+      <div className="absolute inset-0 bg-gradient-to-b from-slate-50/40 via-transparent to-transparent pointer-events-none" />
+
+      {features.map((item, i) => (
+        <div
+          key={i}
+          ref={(el) => {
+            if (el) sectionsRef.current[i] = el
+          }}
+          className="relative grid grid-cols-2 items-center gap-24"
+        >
+          {/* TEXT */}
+          <motion.div
+            whileHover={{ x: 8 }}
+            className="feature-content space-y-6"
+          >
+            <h3 className="text-5xl font-semibold leading-[1.1] tracking-[-0.02em] text-slate-900">
+              {item.title}
+            </h3>
+
+            <p className="text-slate-600 text-lg leading-relaxed max-w-md font-normal">
+              {item.desc}
+            </p>
+
+            {/* Pencil stroke accent */}
+            <div className="mt-8 h-px w-16 bg-slate-300" />
+          </motion.div>
+
+          {/* IMAGE */}
+          <motion.div
+            whileHover={{ scale: 1.04 }}
+            className="relative feature-image rounded-lg overflow-hidden border border-slate-200"
+          >
+            <img
+              src={item.image}
+              alt=""
+              className="w-full h-[420px] object-cover"
+            />
+          </motion.div>
         </div>
-      <div>
-
-      </div>
-
-    </div>
-  );
-};
+      ))}
+    </section>
+  )
+}

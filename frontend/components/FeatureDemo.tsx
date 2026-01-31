@@ -1,5 +1,5 @@
-import { Component } from "@/components/ui/parallax-scroll-feature-section";
+import FuturisticScrollShowcase from "@/components/ui/parallax-scroll-feature-section";
 
 export default function FeatureDemo() {
-  return <Component />;
+  return <FuturisticScrollShowcase />;
 }
