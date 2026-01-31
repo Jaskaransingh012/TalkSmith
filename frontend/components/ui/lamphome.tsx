@@ -369,13 +369,13 @@ export function Lamphome({
 
         <motion.h1
           ref={titleRef}
-          className="mt-6 [@media(min-width:480px)]:mt-24 text-xl [@media(min-width:480px)]:text-2xl [@media(min-width:640px)]:text-3xl [@media(min-width:768px)]:text-5xl [@media(min-width:1024px)]:text-6xl [@media(min-width:1280px)]:text-8xl font-bold bg-gradient-to-r from-gray-900 via-gray-700 to-gray-900 dark:from-white dark:via-gray-200 dark:to-white bg-clip-text text-transparent text-center px-4 max-w-4xl"
+          className="mt-6 [@media(min-width:480px)]:mt-24 text-xl [@media(min-width:480px)]:text-2xl [@media(min-width:640px)]:text-3xl [@media(min-width:768px)]:text-7xl [@media(min-width:1024px)]:text-6xl [@media(min-width:1280px)]:text-8xl font-bold bg-gradient-to-r from-gray-900 via-gray-700 to-gray-900 dark:from-white dark:via-gray-200 dark:to-white bg-clip-text text-transparent text-center px-4 max-w-4xl"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.4 }}
         >
           An <AuroraText speed={2}>AI-GYM</AuroraText> for Interviews
-          Train smarter. Answer better. Get interview-ready.
+          Train smarter. 
         </motion.h1>
       {!isDarkMode && (
         <motion.div

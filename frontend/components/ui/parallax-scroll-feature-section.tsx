@@ -13,7 +13,7 @@ export const Component = () => {
             id: 1,
             title: "Real Interview. Zero Pressure.",
             description: "Lorem ipsum, dolor sit amet consectetur adipisicing elit. Ab maxime sequi, pariatur illum, adipisci ullam optio quod tempora necessitatibus consectetur eaque deleniti id totam possimus unde dolorum inventore incidunt. Ea.",
-            imageUrl: 'https://cdn.cosmos.so/6c4a7829-d16a-4a58-9ab9-93fbb3bacb9e.?format=jpeg',
+            imageUrl: '/Real-interview.png',
             reverse: false
         },
         {

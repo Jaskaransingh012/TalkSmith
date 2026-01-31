@@ -5,8 +5,10 @@ import { Lamphome } from "@/components/ui/lamphome";
 import Link from "next/link";
 
 export default function Hero() {
+
+    
   return (
-    <div className="bg-black">
+    <div>
     <Lamphome
       description="An open-source collection of animated, interactive & fully customizable components for building stunning, memorable user interfaces."
       logoSrc="/favicon.ico"
@@ -38,7 +40,7 @@ export default function Hero() {
 
 
     <div>
-      <InfiniteSlider/>
+      {/* <InfiniteSlider/> */}
     </div>
     </div>
   );
