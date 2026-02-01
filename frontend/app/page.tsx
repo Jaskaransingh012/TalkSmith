@@ -7,9 +7,11 @@ import { useEffect, useRef, useState } from "react";
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import  {ScrollTimeLine}  from "@/components/lightswind/scroll-timeline";
-import GravityDemo from "@/components/Gravity";
 // import Orb from "@/components/Orb/Orb";
 import { LightRays } from "@/components/ui/light-rays";
+import CreativeLabWrapper from "@/components/CreativeLabWrapper";
+import CreativeLab from "@/components/CreativeLabSection";
+// import CreativeLab from "@/components/CreativeLabSection";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -78,6 +80,7 @@ export default function Home() {
         start: 'top top',
         end: '+=500',
         scrub: 1,
+        pin:true,
         // markers:true
       }
     });
@@ -118,7 +121,7 @@ export default function Home() {
 
 
       <div className="bg-black w-[90vw] mx-auto rounded-[50px] mt-20">
-        <GravityDemo />
+        <CreativeLab/>
       </div>
 
 

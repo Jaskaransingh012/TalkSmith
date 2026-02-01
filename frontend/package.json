@@ -11,6 +11,7 @@
   "dependencies": {
     "@gsap/react": "^2.1.2",
     "@radix-ui/react-slot": "^1.2.4",
+    "@types/matter-js": "^0.20.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "framer-motion": "^12.29.2",
@@ -26,6 +27,7 @@
     "poly-decomp": "^0.3.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
+    "styled-components": "^6.3.8",
     "svg-path-commander": "^2.1.11",
     "tailwind-merge": "^3.4.0"
   },

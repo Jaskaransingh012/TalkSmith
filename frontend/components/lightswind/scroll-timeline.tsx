@@ -200,8 +200,8 @@ export const ScrollTimeLine = () => {
         gsap.fromTo(
           ref.current,
           {
-            opacity: 0.3,
-            scale: 0.95,
+            opacity: 0.8,
+            scale: 0.1,
           },
           {
             opacity: 1,
@@ -210,7 +210,8 @@ export const ScrollTimeLine = () => {
               trigger: ref.current,
               start: 'top 60%',
               end: 'top 40%',
-              scrub: 1,
+              scrub: 0.25,
+              once: true
             }
           }
         )
@@ -338,7 +339,7 @@ export const ScrollTimeLine = () => {
       </div>
 
       {/* Progress Indicator */}
-      <motion.div
+      {/* <motion.div
         initial={{ opacity: 0 }}
         whileInView={{ opacity: 1 }}
         className="fixed bottom-10 left-1/2 -translate-x-1/2 z-50 bg-white/95 backdrop-blur-sm border border-neutral-200 rounded-full px-6 py-3 shadow-sm hidden md:flex items-center gap-4"
@@ -359,7 +360,7 @@ export const ScrollTimeLine = () => {
         <div className="text-sm text-neutral-600 font-medium">
           {activeIndex + 1} / {timelineSteps.length}
         </div>
-      </motion.div>
+      </motion.div> */}
     </div>
   )
 }
