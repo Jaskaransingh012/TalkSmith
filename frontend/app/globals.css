@@ -144,11 +144,13 @@
 }
 
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
   body {
     @apply bg-background text-foreground;
+    background-image: 
+      radial-gradient(circle at 25px 25px, rgba(var(--border), 0.2) 2%, transparent 0%),
+      radial-gradient(circle at 75px 75px, rgba(var(--border), 0.15) 2%, transparent 0%);
+    background-size: 100px 100px, 150px 150px;
+    font-feature-settings: "kern", "liga", "clig", "calt";
   }
 }
 
@@ -228,4 +230,55 @@ html {
 
 .pencil-underline:hover::after {
   transform: scaleX(1);
+}
+
+
+.hand-drawn-border {
+  position: relative;
+  border: 2px solid hsl(var(--border));
+  border-radius: 255px 15px 225px 15px/15px 225px 15px 255px;
+}
+
+.hand-drawn-border::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  right: -4px;
+  bottom: -4px;
+  border: 1px solid hsl(var(--border)/0.3);
+  border-radius: 255px 15px 225px 15px/15px 225px 15px 255px;
+  pointer-events: none;
+}
+
+/* Sketch underline animation */
+.sketch-underline {
+  position: relative;
+  display: inline-block;
+}
+
+.sketch-underline::after {
+  content: '';
+  position: absolute;
+  width: 0;
+  height: 2px;
+  bottom: -4px;
+  left: 0;
+  background-color: currentColor;
+  transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  border-radius: 1px;
+}
+
+.sketch-underline.active::after {
+  width: 100%;
+}
+
+/* Pencil stroke effect */
+.pencil-stroke {
+  background: linear-gradient(90deg, 
+    transparent, 
+    hsl(var(--border)/0.2) 2px, 
+    transparent 4px
+  );
+  background-size: 8px 100%;
 }

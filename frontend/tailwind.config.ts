@@ -1,56 +1,41 @@
-// tailwind.config.js
-module.exports = {
-  content: ['./src/**/*.{js,ts,jsx,tsx}'],
+import type { Config } from 'tailwindcss';
+
+const config: Config = {
+  darkMode: 'class',
+  content: [
+    './pages/**/*.{js,ts,jsx,tsx,mdx}',
+    './components/**/*.{js,ts,jsx,tsx,mdx}',
+    './app/**/*.{js,ts,jsx,tsx,mdx}',
+  ],
   theme: {
     extend: {
       colors: {
-        graphite: {
-          50: '#f8f9fa',
-          100: '#e9ecef',
-          200: '#dee2e6',
-          300: '#ced4da',
-          400: '#adb5bd',
-          500: '#6c757d',
-          600: '#495057',
-          700: '#343a40',
-          800: '#212529',
-          900: '#121416',
-        },
-        pencil: {
-          red: '#e63946',
-          green: '#2a9d8f',
-          blue: '#457b9d',
-        }
+        background: 'hsl(var(--background))',
+        foreground: 'hsl(var(--foreground))',
+        primary: 'hsl(var(--primary))',
+        paper: 'hsl(var(--paper))',
+        border: 'hsl(var(--border))',
+      },
+      fontFamily: {
+        caveat: ['var(--font-caveat)'],
       },
       animation: {
-        'pencil-draw': 'draw 0.3s ease-in-out forwards',
-        'pencil-write': 'write 1.5s ease-in-out infinite',
-        'pencil-check': 'check 0.5s ease-in-out forwards',
-        'ring-fill': 'fill 1s ease-out forwards',
+        'pulse-slow': 'pulse 3s ease-in-out infinite',
+        'float': 'float 6s ease-in-out infinite',
+        'scribble': 'scribble 1s linear infinite',
       },
       keyframes: {
-        draw: {
-          '0%': { transform: 'scaleX(0)' },
-          '100%': { transform: 'scaleX(1)' },
+        float: {
+          '0%, 100%': { transform: 'translateY(0)' },
+          '50%': { transform: 'translateY(-20px)' },
         },
-        write: {
-          '0%, 100%': { transform: 'translateX(-2px)' },
-          '50%': { transform: 'translateX(2px)' },
+        scribble: {
+          '0%': { strokeDashoffset: '100' },
+          '100%': { strokeDashoffset: '0' },
         },
-        check: {
-          '0%': { strokeDashoffset: 100 },
-          '100%': { strokeDashoffset: 0 },
-        },
-        fill: {
-          '0%': { strokeDasharray: '0, 100' },
-          '100%': { strokeDasharray: 'var(--percentage), 100' },
-        }
       },
-      boxShadow: {
-        'pencil': '0 1px 3px rgba(0, 0, 0, 0.12)',
-        'pencil-md': '0 4px 6px -1px rgba(0, 0, 0, 0.08)',
-      }
     },
   },
   plugins: [],
-}
+};
+export default config;
