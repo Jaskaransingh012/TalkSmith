@@ -282,3 +282,85 @@ html {
   );
   background-size: 8px 100%;
 }
+
+
+/* Custom styles for draft aesthetic */
+.draft-border {
+  position: relative;
+  border: none;
+}
+
+.draft-border::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border: 1px solid #1e1e1e;
+  border-radius: 0;
+  pointer-events: none;
+  animation: drawBorder 0.8s ease-out forwards;
+}
+
+@keyframes drawBorder {
+  0% {
+    clip-path: polygon(0 0, 0 0, 0 100%, 0 100%);
+  }
+  100% {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  }
+}
+
+/* Hand-drawn line effect */
+.hand-drawn-line {
+  position: relative;
+}
+
+.hand-drawn-line::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, 
+    transparent 0%, 
+    #1e1e1e 10%, 
+    #1e1e1e 90%, 
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: underlineDraw 0.5s ease-out forwards;
+}
+
+@keyframes underlineDraw {
+  0% {
+    background-position: -100% 0;
+  }
+  100% {
+    background-position: 100% 0;
+  }
+}
+
+/* Jitter effect for lines */
+.jitter-line {
+  position: relative;
+  overflow: hidden;
+}
+
+.jitter-line::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -10px;
+  width: calc(100% + 20px);
+  height: 1px;
+  background: #1e1e1e;
+  animation: jitter 0.3s infinite alternate;
+}
+
+@keyframes jitter {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(2px); }
+}
