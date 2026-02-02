@@ -162,3 +162,70 @@
 html {
   scroll-behavior: smooth;
 }
+
+
+/* styles/globals.css */
+
+/* @layer base {
+  html {
+    font-feature-settings: 'kern' 1, 'liga' 1, 'calt' 1;
+  }
+
+  body {
+    @apply text-graphite-900 bg-graphite-50;
+    font-feature-settings: 'kern' 1, 'liga' 1, 'calt' 1;
+  }
+} */
+
+/* @layer components {
+
+  ::selection {
+    @apply bg-graphite-200;
+  }
+
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-graphite-100;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-graphite-400;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-graphite-500;
+  }
+
+  .focus-pencil {
+    @apply focus:outline-none focus:ring-2 focus:ring-graphite-400 focus:ring-offset-2;
+  }
+} */
+
+/* Custom animations */
+.pencil-underline {
+  position: relative;
+}
+
+.pencil-underline::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, 
+    theme('colors.gray.800') 0%, 
+    theme('colors.gray.800') 100%);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s ease;
+}
+
+.pencil-underline:hover::after {
+  transform: scaleX(1);
+}
