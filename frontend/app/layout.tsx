@@ -7,6 +7,8 @@ import { Providers } from "./(components)/ThemeProvider";
 import { Navbar } from "@/components/Navbar";
 import React from "react";
 import RouteLoader from "@/components/RouteLoader";
+import { ClerkProvider, useUser } from '@clerk/nextjs'
+import UserProvider from "../context/UserProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -28,7 +30,10 @@ const navItems = [
   { href: '/features', label: 'Features' },
   { href: '/pricing', label: 'Pricing' },
   { href: '/about', label: 'About' },
+  { href: '/interview', label: 'interview' }
 ]
+
+
 
 // const titleRef = React.useRef<HTMLHeadingElement>(null);
 
@@ -38,25 +43,32 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
-        <RouteLoader/>
-          <div className="w-full flex justify-center pt-8">
-              <Navbar
-                logoSrc={'/favicon.ico'}
-                logoAlt={"Logo"}
-          navItems={navItems}
-          chainEnabled={true}
-              />
-            </div>
-        <Providers>
-        {children}
-        </Providers>
-          
-        
-      </body>
-    </html>
+    <ClerkProvider>
+      <ThemeProvider>
+        <UserProvider >
+
+          <html lang="en">
+            <body
+              className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+            >
+              <RouteLoader />
+              <div className="w-full flex justify-center py-5 ">
+                <Navbar
+                  logoSrc={'/favicon.ico'}
+                  logoAlt={"Logo"}
+                  navItems={navItems}
+                  chainEnabled={true}
+                />
+              </div>
+              <Providers>
+                {children}
+              </Providers>
+
+
+            </body>
+          </html>
+        </UserProvider>
+      </ThemeProvider>
+    </ClerkProvider>
   );
 }

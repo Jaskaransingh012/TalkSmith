@@ -16,6 +16,10 @@ const userSchema = new mongoose.Schema(
       enum: ["beginner", "intermediate", "advanced"],
       default: "beginner",
     },
+    credits: {
+      type: Number,
+      default: 100,
+    }
   },
   { timestamps: true }
 );

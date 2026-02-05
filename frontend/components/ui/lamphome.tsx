@@ -37,12 +37,6 @@ export function Lamphome({
       className={`min-h-full w-full flex flex-col items-center justify-start pt-8 transition-all duration-500 text-gray-900 dark:text-gray-100 ${className}`}
     >
       {/* Navigation */}
-      <Navbar
-        logoSrc={logoSrc}
-        logoAlt={logoAlt}
-        navItems={navItems}
-        chainEnabled={chainEnabled}
-      />
 
       {/* Title */}
       <motion.h1
