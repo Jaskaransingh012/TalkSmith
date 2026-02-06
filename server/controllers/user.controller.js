@@ -36,3 +36,25 @@ class UserController {
 
 
 module.exports = UserController
+// const User = require("../src/models/User");
+
+const getUsers = async (req, res) => {
+  const users = await User.find();
+  res.json(users);
+};
+
+const createTestUser = async (req, res) => {
+  const user = new User({
+    name: "Abhiraj",
+    email: "abhiraj@test.com",
+    prepLevel: "beginner"
+  });
+
+  await user.save();
+  res.status(201).json(user);
+};
+
+module.exports = {
+  getUsers,
+  createTestUser
+};
