@@ -1,16 +1,65 @@
 const express = require("express");
+const mongoose = require("mongoose");
 const app = express();
 
 app.use(express.json());
+
+// Developer-safety checks for common API testing mistakes
+app.use((req, res, next) => {
+  const rawUrl = req.originalUrl || "";
+
+  // Reject malformed URLs with encoded newlines or raw newline characters
+  if (rawUrl.includes("%0A") || rawUrl.includes("%0D") || /\r|\n/.test(rawUrl)) {
+    return res.status(400).json({
+      message: "Malformed URL: remove newline characters",
+      hint: "Check for trailing newlines in your request URL"
+    });
+  }
+
+  // GET requests should not send a body
+  const contentLength = Number(req.headers["content-length"] || 0);
+  if (req.method === "GET" && contentLength > 0) {
+    return res.status(400).json({
+      message: "GET requests must not include a request body",
+      hint: "Move body data to query params instead"
+    });
+  }
+
+  // Warn if the Host header port does not match the server port
+  const host = req.headers.host || "";
+  const hostPort = host.includes(":") ? host.split(":").pop() : "";
+  const activePort = String(req.app.locals.port || "");
+  if (hostPort && activePort && hostPort !== activePort) {
+    console.warn(
+      `⚠️  Port mismatch: request Host is ${hostPort} but server is on ${activePort}`
+    );
+  }
+
+  return next();
+});
 
 // Routes
 app.use("/api/users", require("../routes/user.routes"));
 app.use("/api/interview", require("../routes/interview.routes"));
 app.use("/api/interview/session", require("../routes/interviewSession.routes"));
+// Alias session routes for convenience: /api/interview/start and /api/interview/:sessionId/question
+app.use("/api/interview", require("../routes/interviewSession.routes"));
 
-// Health check
+// Health check (includes DB status)
 app.get("/", (req, res) => {
-  res.send("Server is running");
+  const dbReady = mongoose.connection.readyState === 1;
+  res.status(dbReady ? 200 : 503).json({
+    status: "ok",
+    db: dbReady ? "connected" : "disconnected"
+  });
+});
+
+// JSON 404 handler for unmatched routes
+app.use((req, res) => {
+  res.status(404).json({
+    message: "Route not found",
+    hint: "Check method and path (no trailing newlines). Server defaults to port 8080."
+  });
 });
 
 module.exports = app;

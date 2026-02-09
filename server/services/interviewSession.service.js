@@ -28,7 +28,7 @@ async function createInterviewSession(config) {
   const session = new InterviewSession({
     userId,
     interviewType: focus, // must match enum
-    status: "ongoing",
+    status: "ASKING",
     questions,
     currentQuestionIndex: 0
   });

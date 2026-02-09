@@ -13,13 +13,29 @@ const interviewSessionSchema= new mongoose.Schema(
         },
         status:{
             type:String,
-            enum: ["ongoing","completed"],
-            default:"ongoing",
+            enum: ["STARTED", "ASKING", "COMPLETED"],
+            default:"STARTED",
         },
         currentQuestionIndex:{
             type:Number,
             default:0,
-        },
+        },questions: {
+  type: [String],
+  default: []
+},
+
+answers: [
+  {
+    questionIndex: Number,
+    question: String,
+    answer: String,
+
+    // AI hooks (later)
+    score: Number,
+    feedback: String
+  }
+],
+
         scoreSummary:{
             correctness:{type:Number,default:0},
             clarity:{type:Number,default:0},
