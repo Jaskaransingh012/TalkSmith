@@ -7,7 +7,6 @@ const {
   submitAnswer
 } = require("../controllers/interviewSession.controller");
 
-// Session lifecycle routes
 router.post("/start", startInterview);
 router.get("/:sessionId/question", fetchCurrentQuestion);
 router.post("/:sessionId/answer", submitAnswer);

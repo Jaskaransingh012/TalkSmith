@@ -9,10 +9,6 @@ class UserController {
         return res.status(400).json({ message: "Email is required" });
       }
 
-      if (!name) {
-        return res.status(400).json({ message: "Name is required" });
-      }
-
       const existingUser = await User.findOne({ email });
 
       if (existingUser) {

@@ -6,10 +6,6 @@ const submitAnswer = async (req, res) => {
     const { sessionId } = req.params;
     const { answer } = req.body;
 
-    if (!mongoose.Types.ObjectId.isValid(sessionId)) {
-      return res.status(400).json({ message: "Invalid sessionId" });
-    }
-
     if (!answer) {
       return res.status(400).json({ message: "Answer is required" });
     }

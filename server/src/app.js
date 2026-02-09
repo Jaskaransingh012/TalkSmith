@@ -2,7 +2,6 @@ const express = require("express");
 const mongoose = require("mongoose");
 const app = express();
 
-app.disable("x-powered-by");
 app.use(express.json());
 
 // Developer-safety checks for common API testing mistakes

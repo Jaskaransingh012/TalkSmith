@@ -9,7 +9,6 @@ const interviewSessionSchema= new mongoose.Schema(
         interviewType:{
             type: String,
             enum: ["dsa","hr","technical","mixed"],
-            trim: true,
             required: true,
         },
         status:{
