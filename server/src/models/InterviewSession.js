@@ -1,52 +1,57 @@
-const mongoose =require("mongoose");
-const interviewSessionSchema= new mongoose.Schema(
-    {
-        userId:{
-            type: mongoose.Schema.Types.ObjectId,
-            ref:"User",
-            required: true,
-        },
-        interviewType:{
-            type: String,
-            enum: ["dsa","hr","technical","mixed"],
-            required: true,
-        },
-        status:{
-            type:String,
-            enum: ["STARTED", "ASKING", "COMPLETED"],
-            default:"STARTED",
-        },
-        currentQuestionIndex:{
-            type:Number,
-            default:0,
-        },questions: {
-  type: [String],
-  default: []
-},
-
-answers: [
+const mongoose = require("mongoose");
+const interviewSessionSchema = new mongoose.Schema(
   {
-    questionIndex: Number,
-    question: String,
-    answer: String,
-
-    // AI hooks (later)
-    score: Number,
-    feedback: String
-  }
-],
-
-        scoreSummary:{
-            correctness:{type:Number,default:0},
-            clarity:{type:Number,default:0},
-            communication:{type:Number,default:0},
-        },
-        startedAt:{
-            type:Date,
-            default:Date.now,
-        },
-        endedAt:Date,
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true
     },
-    {timestamps:true}
+    interviewType: {
+      type: String,
+      enum: ["dsa", "hr", "technical", "mixed"],
+      required: true
+    },
+    status: {
+      type: String,
+      enum: ["STARTED", "ASKING", "COMPLETED"],
+      default: "STARTED"
+    },
+    currentQuestionIndex: {
+      type: Number,
+      default: 0
+    },
+    questions: {
+      type: [String],
+      default: []
+    },
+    answers: [
+      {
+        questionIndex: Number,
+        question: String,
+        answer: String,
+        aiScore: {
+          correctness: Number,
+          clarity: Number,
+          communication: Number
+        },
+        aiFeedback: {
+          summary: String,
+          importantPoints: [String]
+        }
+      }
+    ],
+    scoreSummary: {
+      correctness: { type: Number, default: 0 },
+      clarity: { type: Number, default: 0 },
+      communication: { type: Number, default: 0 }
+    },
+    startedAt: {
+      type: Date,
+      default: Date.now
+    },
+    endedAt: Date
+  },
+  { timestamps: true }
 );
-module.exports=mongoose.model("InterviewSession",interviewSessionSchema);
+
+module.exports = mongoose.model("InterviewSession", interviewSessionSchema);

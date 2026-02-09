@@ -1,10 +1,37 @@
 const mongoose = require("mongoose");
 const InterviewSession = require("../src/models/InterviewSession");
 const QUESTIONS = require("../utils/interviewQuestions");
+const { scoreAnswerWithAI } = require("../services/aiScoring.service");
+const {
+  generateInterviewSummary
+} = require("../services/interviewSummary.service");
+
+const getInterviewSummary = async (req, res) => {
+  try {
+    const { sessionId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(sessionId)) {
+      return res.status(400).json({ message: "Invalid sessionId" });
+    }
+
+    const summary = await generateInterviewSummary(sessionId);
+
+    return res.status(200).json(summary);
+  } catch (err) {
+    return res.status(400).json({
+      message: err.message
+    });
+  }
+};
+
 const submitAnswer = async (req, res) => {
   try {
     const { sessionId } = req.params;
     const { answer } = req.body;
+
+    if (!mongoose.Types.ObjectId.isValid(sessionId)) {
+      return res.status(400).json({ message: "Invalid sessionId" });
+    }
 
     if (!answer) {
       return res.status(400).json({ message: "Answer is required" });
@@ -27,10 +54,22 @@ const submitAnswer = async (req, res) => {
       return res.status(400).json({ message: "Answer already submitted" });
     }
 
+    let aiResult = null;
+    try {
+      aiResult = await scoreAnswerWithAI({
+        question: session.questions[index],
+        answer
+      });
+    } catch (err) {
+      console.warn("AI scoring failed:", err.message);
+    }
+
     session.answers.push({
       questionIndex: index,
       question: session.questions[index],
-      answer
+      answer,
+      aiScore: aiResult?.scores || null,
+      aiFeedback: aiResult?.feedback || null
     });
 
     session.currentQuestionIndex++;
@@ -130,5 +169,6 @@ const fetchCurrentQuestion = async (req, res) => {
 module.exports = {
   startInterview,
   fetchCurrentQuestion,
-  submitAnswer
+  submitAnswer,
+  getInterviewSummary
 };
