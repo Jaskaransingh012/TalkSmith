@@ -10,4 +10,5 @@ app.locals.port = PORT;
 app.listen(PORT, () => {
     console.log(`✅ Server listening on http://localhost:${PORT}`);
     console.log("ℹ️  If you see ECONNREFUSED, ensure your client is using this port.");
+    console.log("ℹ️  Health check: GET /");
 });

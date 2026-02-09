@@ -1,5 +1,3 @@
-console.log("🔥 interviewSession.service.js LOADED");
-
 const InterviewSession = require("../src/models/InterviewSession");
 const { generateInterviewBlueprint } = require("./interviewBlueprint.service");
 
@@ -13,6 +11,7 @@ async function createInterviewSession(config) {
   } = config;
 
   if (!userId) throw new Error("userId is required");
+  if (!focus) throw new Error("focus is required");
 
   const questions = generateInterviewBlueprint({
     primarySkill,
