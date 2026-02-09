@@ -140,6 +140,14 @@ async function answerQualityAnalysis({
     1,
     10
   );
+  const semantic = await semanticAnswerAnalysis({
+    question,
+    answer: transcript
+  });
+
+finalScore =
+  heuristicScore * 0.6 +
+  semantic.relevance * 0.4;
 
   return {
     answerQualityScore,
