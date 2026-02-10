@@ -187,5 +187,11 @@ Response:
 
 ---
 
+## 🧭 Evaluation Engine Roadmap
+
+See [server/docs/evaluation-roadmap.md](server/docs/evaluation-roadmap.md) for planned refinements and design rationale.
+
+---
+
 ## 🏗 Architecture Overview
 
