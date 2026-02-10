@@ -29,6 +29,8 @@ const interviewSessionSchema = new mongoose.Schema(
         questionIndex: Number,
         question: String,
         answer: String,
+        relevance: String,
+        relevanceConfidence: Number,
         aiScore: {
           correctness: Number,
           clarity: Number,
@@ -37,7 +39,11 @@ const interviewSessionSchema = new mongoose.Schema(
         aiFeedback: {
           summary: String,
           importantPoints: [String]
-        }
+        },
+        semanticScore: Number,
+        semanticLabel: String,
+        semanticSimilarity: Number,
+        finalScore: Number
       }
     ],
     scoreSummary: {
