@@ -2,6 +2,9 @@ const mongoose = require("mongoose");
 const InterviewSession = require("../src/models/InterviewSession");
 const QUESTIONS = require("../utils/interviewQuestions");
 const { scoreAnswerWithAI } = require("../services/aiScoring.service");
+const { checkRelevance } = require("../services/hfRelevance.service");
+const { scoreAnswer } = require("../services/hfScoring.service");
+
 const {
   generateInterviewSummary
 } = require("../services/interviewSummary.service");
@@ -37,6 +40,10 @@ const submitAnswer = async (req, res) => {
       return res.status(400).json({ message: "Answer is required" });
     }
 
+    if (answer.trim().length < 5) {
+      return res.status(400).json({ message: "Answer too short to evaluate" });
+    }
+
     const session = await InterviewSession.findById(sessionId);
 
     if (!session) {
@@ -48,28 +55,91 @@ const submitAnswer = async (req, res) => {
     }
 
     const index = session.currentQuestionIndex;
+    const question = session.questions[index];
 
     // 🚫 Prevent skipping or double answering
     if (session.answers.length !== index) {
       return res.status(400).json({ message: "Answer already submitted" });
     }
 
-    let aiResult = null;
+    const minRelevanceConfidence = 0.7;
+    const minSimilarity = 0.7;
+    let relevanceResult = null;
     try {
-      aiResult = await scoreAnswerWithAI({
-        question: session.questions[index],
+      relevanceResult = await checkRelevance({
+        question,
         answer
       });
+      if (relevanceResult?.label === "CONTRADICTION") {
+        return res.status(400).json({
+          message: "Answer does not address the question",
+          relevance: relevanceResult
+        });
+      }
     } catch (err) {
-      console.warn("AI scoring failed:", err.message);
+      console.warn("Relevance check failed:", err.message);
     }
+
+    let relevanceLabel = relevanceResult?.label || "UNKNOWN";
+    let relevanceConfidence = relevanceResult?.confidence ?? 0;
+    const relevanceKnown = relevanceLabel !== "UNKNOWN";
+    let aiResult = null;
+    let semanticScore = null;
+    let similarity = 0;
+
+    // Only score when relevance is clearly positive
+    const relevancePass =
+      relevanceLabel === "ENTAILMENT" &&
+      relevanceConfidence >= minRelevanceConfidence;
+
+    if (relevancePass) {
+      try {
+        semanticScore = await scoreAnswer({
+          question,
+          answer
+        });
+        similarity = semanticScore?.similarity ?? 0;
+      } catch (err) {
+        console.warn("Semantic scoring failed:", err.message);
+      }
+    }
+
+    // Strict guard: very low semantic similarity forces irrelevance
+    if (relevanceKnown && similarity < 0.2) {
+      relevanceLabel = "CONTRADICTION";
+      relevanceConfidence = Math.max(relevanceConfidence, 0.9);
+    }
+
+    const similarityPass = similarity >= minSimilarity;
+    const shouldScore = relevancePass && similarityPass;
+
+    if (shouldScore) {
+      try {
+        aiResult = await scoreAnswerWithAI({
+          question,
+          answer
+        });
+      } catch (err) {
+        console.warn("AI scoring failed:", err.message);
+      }
+    }
+
+    let finalScore = shouldScore ? semanticScore?.score ?? 0 : 0;
 
     session.answers.push({
       questionIndex: index,
-      question: session.questions[index],
+      question,
       answer,
-      aiScore: aiResult?.scores || null,
-      aiFeedback: aiResult?.feedback || null
+      relevance: relevanceLabel,
+      relevanceConfidence,
+      aiScore: shouldScore
+        ? aiResult?.scores || null
+        : { correctness: 0, clarity: 0, communication: 0 },
+      aiFeedback: shouldScore ? aiResult?.feedback || null : null,
+      semanticScore: shouldScore ? semanticScore?.score ?? 0 : 0,
+      semanticLabel: shouldScore ? semanticScore?.label ?? "POOR" : "POOR",
+      semanticSimilarity: similarity || 0,
+      finalScore
     });
 
     session.currentQuestionIndex++;
@@ -86,7 +156,12 @@ const submitAnswer = async (req, res) => {
       message:
         session.status === "COMPLETED"
           ? "Interview completed"
-          : "Answer saved"
+          : "Answer saved",
+      relevance: relevanceLabel,
+      relevanceConfidence,
+      similarity,
+      score: finalScore,
+      scored: shouldScore
     });
 
   } catch (err) {

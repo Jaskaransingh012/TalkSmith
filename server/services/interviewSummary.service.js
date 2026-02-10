@@ -32,6 +32,12 @@ const generateInterviewSummary = async (sessionId) => {
             questionIndex: a.questionIndex,
             question: a.question,
             answer: a.answer,
+            relevance: a.relevance ?? null,
+            relevanceConfidence: a.relevanceConfidence ?? null,
+            semanticSimilarity: a.semanticSimilarity ?? null,
+            semanticScore: a.semanticScore ?? null,
+            semanticLabel: a.semanticLabel ?? null,
+            finalScore: a.finalScore ?? null,
             aiScore: a.aiScore ?? null,
             aiFeedback: a.aiFeedback ?? null
         })),
