@@ -43,6 +43,12 @@ const interviewSessionSchema = new mongoose.Schema(
         semanticScore: Number,
         semanticLabel: String,
         semanticSimilarity: Number,
+        gradeType: {
+          type: String,
+          enum: ["NO_GRADE", "LOW_CONFIDENCE", "FULL"],
+          default: "NO_GRADE"
+        },
+        gradeReason: String,
         finalScore: Number
       }
     ],

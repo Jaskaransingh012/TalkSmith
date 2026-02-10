@@ -62,37 +62,25 @@ const submitAnswer = async (req, res) => {
       return res.status(400).json({ message: "Answer already submitted" });
     }
 
-    const minRelevanceConfidence = 0.7;
-    const minSimilarity = 0.7;
+    const minRelevanceConfidence = 0.6;
+    const minSimilarity = 0.6;
     let relevanceResult = null;
     try {
       relevanceResult = await checkRelevance({
         question,
         answer
       });
-      if (relevanceResult?.label === "CONTRADICTION") {
-        return res.status(400).json({
-          message: "Answer does not address the question",
-          relevance: relevanceResult
-        });
-      }
     } catch (err) {
       console.warn("Relevance check failed:", err.message);
     }
 
-    let relevanceLabel = relevanceResult?.label || "UNKNOWN";
-    let relevanceConfidence = relevanceResult?.confidence ?? 0;
-    const relevanceKnown = relevanceLabel !== "UNKNOWN";
+    const relevanceLabel = relevanceResult?.label || "UNKNOWN";
+    const relevanceConfidence = relevanceResult?.confidence ?? 0;
     let aiResult = null;
     let semanticScore = null;
     let similarity = 0;
 
-    // Only score when relevance is clearly positive
-    const relevancePass =
-      relevanceLabel === "ENTAILMENT" &&
-      relevanceConfidence >= minRelevanceConfidence;
-
-    if (relevancePass) {
+    if (relevanceLabel !== "CONTRADICTION") {
       try {
         semanticScore = await scoreAnswer({
           question,
@@ -104,14 +92,33 @@ const submitAnswer = async (req, res) => {
       }
     }
 
-    // Strict guard: very low semantic similarity forces irrelevance
-    if (relevanceKnown && similarity < 0.2) {
-      relevanceLabel = "CONTRADICTION";
-      relevanceConfidence = Math.max(relevanceConfidence, 0.9);
+    let gradeType = "NO_GRADE";
+    let gradeReason = null;
+    let finalScore = null;
+
+    if (relevanceLabel === "CONTRADICTION") {
+      gradeType = "NO_GRADE";
+      gradeReason = "CONTRADICTION";
+    } else if (similarity < minSimilarity) {
+      gradeType = "NO_GRADE";
+      gradeReason = "LOW_SIMILARITY";
+    } else if (
+      relevanceLabel === "NEUTRAL" ||
+      relevanceLabel === "UNKNOWN"
+    ) {
+      gradeType = "LOW_CONFIDENCE";
+      gradeReason = "NEUTRAL_RELEVANCE";
+      finalScore = Math.max((semanticScore?.score ?? 0) - 2, 0);
+    } else if (relevanceConfidence < minRelevanceConfidence) {
+      gradeType = "LOW_CONFIDENCE";
+      gradeReason = "LOW_CONFIDENCE";
+      finalScore = Math.max((semanticScore?.score ?? 0) - 2, 0);
+    } else {
+      gradeType = "FULL";
+      finalScore = semanticScore?.score ?? 0;
     }
 
-    const similarityPass = similarity >= minSimilarity;
-    const shouldScore = relevancePass && similarityPass;
+    const shouldScore = gradeType === "FULL";
 
     if (shouldScore) {
       try {
@@ -124,21 +131,19 @@ const submitAnswer = async (req, res) => {
       }
     }
 
-    let finalScore = shouldScore ? semanticScore?.score ?? 0 : 0;
-
     session.answers.push({
       questionIndex: index,
       question,
       answer,
       relevance: relevanceLabel,
       relevanceConfidence,
-      aiScore: shouldScore
-        ? aiResult?.scores || null
-        : { correctness: 0, clarity: 0, communication: 0 },
-      aiFeedback: shouldScore ? aiResult?.feedback || null : null,
-      semanticScore: shouldScore ? semanticScore?.score ?? 0 : 0,
-      semanticLabel: shouldScore ? semanticScore?.label ?? "POOR" : "POOR",
       semanticSimilarity: similarity || 0,
+      semanticScore: semanticScore?.score ?? null,
+      semanticLabel: semanticScore?.label ?? null,
+      aiScore: shouldScore ? aiResult?.scores || null : null,
+      aiFeedback: shouldScore ? aiResult?.feedback || null : null,
+      gradeType,
+      gradeReason,
       finalScore
     });
 
@@ -161,6 +166,8 @@ const submitAnswer = async (req, res) => {
       relevanceConfidence,
       similarity,
       score: finalScore,
+      gradeType,
+      gradeReason,
       scored: shouldScore
     });
 
