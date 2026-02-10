@@ -1,7 +1,26 @@
-const { checkSimilarity } = require("./hfRelevance.service");
+const { checkSimilarity, checkSimilarityScores } = require("./hfRelevance.service");
+const CONCEPT_ANCHORS = require("../utils/conceptAnchors");
+
+const getAnchorSimilarity = async ({ question, answer }) => {
+  const anchors = CONCEPT_ANCHORS[question];
+  if (!Array.isArray(anchors) || !anchors.length) {
+    return checkSimilarity({ question, answer });
+  }
+
+  const scores = await checkSimilarityScores({
+    source: answer,
+    sentences: anchors
+  });
+
+  if (!Array.isArray(scores) || !scores.length) {
+    return checkSimilarity({ question, answer });
+  }
+
+  return Math.max(...scores.map(Number));
+};
 
 const scoreAnswer = async ({ question, answer }) => {
-  const similarity = await checkSimilarity({ question, answer });
+  const similarity = await getAnchorSimilarity({ question, answer });
 
   let label = "POOR";
   if (similarity >= 0.75) {

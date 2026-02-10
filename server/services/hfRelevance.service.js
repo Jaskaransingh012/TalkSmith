@@ -85,8 +85,21 @@ async function checkRelevance({ question, answer }) {
 }
 
 async function checkSimilarity({ question, answer }) {
+  const scores = await checkSimilarityScores({
+    source: question,
+    sentences: [answer]
+  });
+
+  return Array.isArray(scores) && scores.length ? Number(scores[0]) : 0;
+}
+
+async function checkSimilarityScores({ source, sentences }) {
   if (!process.env.HF_TOKEN) {
     throw new Error("HF_TOKEN is not configured");
+  }
+
+  if (!source || !Array.isArray(sentences) || !sentences.length) {
+    return [];
   }
 
   const response = await fetch(HF_EMBEDDINGS_URL, {
@@ -97,8 +110,8 @@ async function checkSimilarity({ question, answer }) {
     },
     body: JSON.stringify({
       inputs: {
-        source_sentence: question,
-        sentences: [answer]
+        source_sentence: source,
+        sentences
       }
     }),
   });
@@ -112,10 +125,11 @@ async function checkSimilarity({ question, answer }) {
     throw new Error(scores.error);
   }
 
-  return Array.isArray(scores) && scores.length ? Number(scores[0]) : 0;
+  return Array.isArray(scores) ? scores.map(Number) : [];
 }
 
 module.exports = {
   checkRelevance,
-  checkSimilarity
+  checkSimilarity,
+  checkSimilarityScores
 };
