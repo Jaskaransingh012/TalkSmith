@@ -26,6 +26,8 @@ const interviewSessionSchema = new mongoose.Schema(
     },
     answers: [
       {
+
+
         questionIndex: Number,
         question: String,
         answer: String,
@@ -60,6 +62,9 @@ const interviewSessionSchema = new mongoose.Schema(
     startedAt: {
       type: Date,
       default: Date.now
+    },
+    lastQuestionAt: {
+      type: Date
     },
     endedAt: Date
   },

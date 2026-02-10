@@ -39,9 +39,18 @@ async function createInterviewSession(config) {
 
 async function getCurrentQuestion(sessionId) {
   const session = await InterviewSession.findById(sessionId);
-  if (!session) return null;
+  if (!session) {
+    return { session: null, question: null };
+  }
 
-  return session.questions[session.currentQuestionIndex] || null;
+  const question = session.questions[session.currentQuestionIndex] || null;
+
+  if (question && session.status === "ASKING") {
+    session.lastQuestionAt = new Date();
+    await session.save();
+  }
+
+  return { session, question };
 }
 
 module.exports = {
