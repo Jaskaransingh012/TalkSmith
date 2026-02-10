@@ -148,6 +148,7 @@ const submitAnswer = async (req, res) => {
     });
 
     session.currentQuestionIndex++;
+    session.lastQuestionAt = new Date();
 
     // ✅ Completion
     if (session.currentQuestionIndex >= session.questions.length) {
@@ -231,7 +232,15 @@ const fetchCurrentQuestion = async (req, res) => {
       return res.status(400).json({ message: "Invalid sessionId" });
     }
 
-    const question = await getCurrentQuestion(sessionId);
+    const { session, question } = await getCurrentQuestion(sessionId);
+
+    if (!session) {
+      return res.status(404).json({ message: "Session not found" });
+    }
+
+    if (session.status !== "ASKING") {
+      return res.status(400).json({ message: "Interview not active" });
+    }
 
     if (!question) {
       return res.status(404).json({ message: "No more questions" });
