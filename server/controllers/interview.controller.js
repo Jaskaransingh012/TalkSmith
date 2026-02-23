@@ -5,6 +5,8 @@ const { answerQualityAnalysis } = require("../services/answerQuality.service");
 const { generateAnswerFeedback } = require("../services/answerFeedback.service");
 const { computeFinalInterviewScore } = require("../services/finalInterviewScore.service");
 
+const MAX_TRANSCRIPT_CHARS = 4000;
+
 const transcribeInterview = async (req, res) => {
   try {
     /* 1️⃣ Validate input */
@@ -24,6 +26,12 @@ const transcribeInterview = async (req, res) => {
 
     if (!transcript || !Array.isArray(transcriptData?.words)) {
       throw new Error("Invalid transcription output");
+    }
+
+    if (transcript.length > MAX_TRANSCRIPT_CHARS) {
+      return res.status(413).json({
+        message: "Transcript exceeds maximum allowed length"
+      });
     }
 
     /* 3️⃣ Delivery / speech analysis */

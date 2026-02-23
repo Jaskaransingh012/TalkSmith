@@ -68,9 +68,12 @@ const buildFeedback = (answer) => {
     };
 };
 
-const generateInterviewSummary = async (sessionId, options = {}) => {
+const generateInterviewSummary = async (sessionInput, options = {}) => {
     const role = options.role || "junior";
-    const session = await InterviewSession.findById(sessionId);
+        const session =
+            sessionInput && typeof sessionInput === "object" && sessionInput._id
+                ? sessionInput
+                : await InterviewSession.findById(sessionInput);
     if (!session) {
         throw new Error("Session not found");
     }

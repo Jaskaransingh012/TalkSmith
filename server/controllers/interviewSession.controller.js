@@ -11,11 +11,12 @@ const {
 } = require("../services/interviewSummary.service");
 
 const ALLOWED_ROLES = ["intern", "junior", "mid"];
+const MAX_ANSWER_CHARS = 4000;
 
 const getInterviewSummary = async (req, res) => {
   try {
     const { sessionId } = req.params;
-    let { role = "junior" } = req.query;
+    let role = req.user?.role || "junior";
     if (!ALLOWED_ROLES.includes(role)) {
       role = "junior";
     }
@@ -24,7 +25,7 @@ const getInterviewSummary = async (req, res) => {
       return res.status(400).json({ message: "Invalid sessionId" });
     }
 
-    const summary = await generateInterviewSummary(sessionId, { role });
+    const summary = await generateInterviewSummary(req.session || sessionId, { role });
 
     return res.status(200).json(summary);
   } catch (err) {
@@ -47,11 +48,17 @@ const submitAnswer = async (req, res) => {
       return res.status(400).json({ message: "Answer is required" });
     }
 
+    if (answer.length > MAX_ANSWER_CHARS) {
+      return res.status(413).json({
+        message: "Answer exceeds maximum allowed length"
+      });
+    }
+
     if (answer.trim().length < 5) {
       return res.status(400).json({ message: "Answer too short to evaluate" });
     }
 
-    const session = await InterviewSession.findById(sessionId);
+    const session = req.session;
 
     if (!session) {
       return res.status(404).json({ message: "Session not found" });
@@ -233,8 +240,6 @@ const submitAnswer = async (req, res) => {
   }
 };
 
-const { getCurrentQuestion } = require("../services/interviewSession.service");
-
 const startInterview = async (req, res) => {
   try {
     const {
@@ -260,7 +265,7 @@ const startInterview = async (req, res) => {
       if (typeof item === "string") {
         return {
           text: item,
-          skills: []
+          skills: ["communication"]
         };
       }
 
@@ -275,8 +280,10 @@ const startInterview = async (req, res) => {
       };
     });
 
-    // ⚠️ TEMP userId (auth comes later)
-    const userId = new mongoose.Types.ObjectId();
+    const userId = req.user?.id;
+    if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
+      return res.status(401).json({ message: "Not authenticated" });
+    }
 
     const session = await InterviewSession.create({
       userId,
@@ -307,7 +314,8 @@ const fetchCurrentQuestion = async (req, res) => {
       return res.status(400).json({ message: "Invalid sessionId" });
     }
 
-    const { session, question } = await getCurrentQuestion(sessionId);
+    const session = req.session;
+    const question = session?.questions?.[session.currentQuestionIndex] || null;
 
     if (!session) {
       return res.status(404).json({ message: "Session not found" });
@@ -320,6 +328,9 @@ const fetchCurrentQuestion = async (req, res) => {
     if (!question) {
       return res.status(404).json({ message: "No more questions" });
     }
+
+    session.lastQuestionAt = new Date();
+    await session.save();
 
     const questionText =
       typeof question === "string"

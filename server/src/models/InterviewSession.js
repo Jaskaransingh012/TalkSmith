@@ -81,4 +81,7 @@ const interviewSessionSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+interviewSessionSchema.index({ userId: 1 });
+interviewSessionSchema.index({ createdAt: -1 });
+
 module.exports = mongoose.model("InterviewSession", interviewSessionSchema);

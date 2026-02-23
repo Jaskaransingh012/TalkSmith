@@ -3,19 +3,30 @@ const User = require("../src/models/User");
 class UserController {
   static async register(req, res) {
     try {
-      const { email, name } = req.body;
+      const { email, name, password, role } = req.body;
 
       if (!email) {
         return res.status(400).json({ message: "Email is required" });
       }
 
-      const existingUser = await User.findOne({ email });
+      if (!password) {
+        return res.status(400).json({ message: "Password is required" });
+      }
+
+      const normalizedEmail = String(email).toLowerCase().trim();
+
+      const existingUser = await User.findOne({ email: normalizedEmail });
 
       if (existingUser) {
         return res.status(200).json({ message: "User already exists" });
       }
 
-      const user = await User.create({ name, email });
+      const user = await User.create({
+        name: name || normalizedEmail.split("@")[0],
+        email: normalizedEmail,
+        password,
+        role
+      });
       return res.status(201).json(user);
 
     } catch (err) {
@@ -39,6 +50,7 @@ class UserController {
       const user = await User.create({
         name: "Abhiraj",
         email: "abhiraj@test.com",
+        password: "ChangeMe@123",
         prepLevel: "beginner"
       });
 
