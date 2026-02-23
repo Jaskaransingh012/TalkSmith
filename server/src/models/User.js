@@ -19,7 +19,17 @@ const userSchema = new mongoose.Schema(
     credits: {
       type: Number,
       default: 100,
-    }
+    },
+    performanceHistory: [
+      {
+        averageScore: Number,
+        readiness: String,
+        createdAt: {
+          type: Date,
+          default: Date.now
+        }
+      }
+    ]
   },
   { timestamps: true }
 );

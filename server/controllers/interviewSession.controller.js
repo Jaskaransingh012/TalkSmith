@@ -4,20 +4,27 @@ const QUESTIONS = require("../utils/interviewQuestions");
 const { scoreAnswerWithAI } = require("../services/aiScoring.service");
 const { checkRelevance } = require("../services/hfRelevance.service");
 const { scoreAnswer } = require("../services/hfScoring.service");
+const { validateSkills } = require("../src/utils/skillValidator");
 
 const {
   generateInterviewSummary
 } = require("../services/interviewSummary.service");
 
+const ALLOWED_ROLES = ["intern", "junior", "mid"];
+
 const getInterviewSummary = async (req, res) => {
   try {
     const { sessionId } = req.params;
+    let { role = "junior" } = req.query;
+    if (!ALLOWED_ROLES.includes(role)) {
+      role = "junior";
+    }
 
     if (!mongoose.Types.ObjectId.isValid(sessionId)) {
       return res.status(400).json({ message: "Invalid sessionId" });
     }
 
-    const summary = await generateInterviewSummary(sessionId);
+    const summary = await generateInterviewSummary(sessionId, { role });
 
     return res.status(200).json(summary);
   } catch (err) {
@@ -50,12 +57,28 @@ const submitAnswer = async (req, res) => {
       return res.status(404).json({ message: "Session not found" });
     }
 
+    if (session.isFlaggedForAbuse) {
+      return res.status(403).json({
+        message: "Session flagged for repeated irrelevant submissions.",
+      });
+    }
+
     if (session.status !== "ASKING") {
       return res.status(400).json({ message: "Interview not active" });
     }
 
     const index = session.currentQuestionIndex;
-    const question = session.questions[index];
+    const questionItem = session.questions[index];
+    const question =
+      typeof questionItem === "string"
+        ? questionItem
+        : questionItem?.text || "";
+    const questionSkills =
+      typeof questionItem === "string"
+        ? []
+        : Array.isArray(questionItem?.skills)
+          ? questionItem.skills
+          : [];
 
     // 🚫 Prevent skipping or double answering
     if (session.answers.length !== index) {
@@ -63,7 +86,6 @@ const submitAnswer = async (req, res) => {
     }
 
     const minRelevanceConfidence = 0.6;
-    const minSimilarity = 0.6;
     let relevanceResult = null;
     try {
       relevanceResult = await checkRelevance({
@@ -94,31 +116,64 @@ const submitAnswer = async (req, res) => {
 
     let gradeType = "NO_GRADE";
     let gradeReason = null;
-    let finalScore = null;
+    let finalScore = 0;
+
+    const baseSemanticScore = Math.max(semanticScore?.score ?? 0, 0);
 
     if (relevanceLabel === "CONTRADICTION") {
       gradeType = "NO_GRADE";
       gradeReason = "CONTRADICTION";
-    } else if (similarity < minSimilarity) {
+      finalScore = 0;
+    } else if (similarity < 0.35) {
+      // Sanity override: extremely low semantic similarity is always rejected.
       gradeType = "NO_GRADE";
-      gradeReason = "LOW_SIMILARITY";
-    } else if (
-      relevanceLabel === "NEUTRAL" ||
-      relevanceLabel === "UNKNOWN"
-    ) {
+      gradeReason = "LOW_SIMILARITY_SANITY";
+      finalScore = 0;
+    } else if (similarity < 0.55) {
+      gradeType = "PARTIAL";
+      gradeReason = "PARTIAL_SIMILARITY";
+      finalScore = baseSemanticScore * 0.4;
+    } else if (similarity < 0.75) {
       gradeType = "LOW_CONFIDENCE";
-      gradeReason = "NEUTRAL_RELEVANCE";
-      finalScore = Math.max((semanticScore?.score ?? 0) - 2, 0);
-    } else if (relevanceConfidence < minRelevanceConfidence) {
-      gradeType = "LOW_CONFIDENCE";
-      gradeReason = "LOW_CONFIDENCE";
-      finalScore = Math.max((semanticScore?.score ?? 0) - 2, 0);
+      gradeReason = "BORDERLINE_SIMILARITY";
+      finalScore = baseSemanticScore * 0.7;
     } else {
       gradeType = "FULL";
-      finalScore = semanticScore?.score ?? 0;
+      gradeReason = "STRONG_SIMILARITY";
+      finalScore = baseSemanticScore;
     }
 
+    // Relevance uncertainty cannot be treated as full confidence.
+    if (
+      gradeType === "FULL" &&
+      (
+        relevanceLabel === "NEUTRAL" ||
+        relevanceLabel === "UNKNOWN" ||
+        relevanceConfidence < minRelevanceConfidence
+      )
+    ) {
+      gradeType = "LOW_CONFIDENCE";
+      gradeReason =
+        relevanceConfidence < minRelevanceConfidence
+          ? "LOW_RELEVANCE_CONFIDENCE"
+          : "NEUTRAL_RELEVANCE";
+      finalScore = baseSemanticScore * 0.7;
+    }
+
+    finalScore = Number(Math.max(0, finalScore).toFixed(2));
+
     const shouldScore = gradeType === "FULL";
+
+    // Abuse detection logic (must run after gradeType is computed)
+    if (gradeType === "NO_GRADE") {
+      session.consecutiveNoGradeCount += 1;
+    } else {
+      session.consecutiveNoGradeCount = 0;
+    }
+
+    if (session.consecutiveNoGradeCount >= 3) {
+      session.isFlaggedForAbuse = true;
+    }
 
     if (shouldScore) {
       try {
@@ -134,6 +189,7 @@ const submitAnswer = async (req, res) => {
     session.answers.push({
       questionIndex: index,
       question,
+      questionSkills,
       answer,
       relevance: relevanceLabel,
       relevanceConfidence,
@@ -200,13 +256,32 @@ const startInterview = async (req, res) => {
       return res.status(400).json({ message: "Invalid interview focus" });
     }
 
+    const normalizedQuestions = questionSet.map((item) => {
+      if (typeof item === "string") {
+        return {
+          text: item,
+          skills: []
+        };
+      }
+
+      const skills = Array.isArray(item?.skills) ? item.skills : [];
+      if (!validateSkills(skills)) {
+        throw new Error(`Invalid skill tags in question seed for focus: ${focus}`);
+      }
+
+      return {
+        text: item.text,
+        skills
+      };
+    });
+
     // ⚠️ TEMP userId (auth comes later)
     const userId = new mongoose.Types.ObjectId();
 
     const session = await InterviewSession.create({
       userId,
       interviewType: focus,
-      questions: questionSet,
+      questions: normalizedQuestions,
       status: "ASKING"
     });
 
@@ -246,7 +321,22 @@ const fetchCurrentQuestion = async (req, res) => {
       return res.status(404).json({ message: "No more questions" });
     }
 
-    return res.status(200).json({ question });
+    const questionText =
+      typeof question === "string"
+        ? question
+        : question?.text || null;
+
+    const questionSkills =
+      typeof question === "string"
+        ? []
+        : Array.isArray(question?.skills)
+          ? question.skills
+          : [];
+
+    return res.status(200).json({
+      question: questionText,
+      questionSkills
+    });
 
   } catch (err) {
     console.error("❌ Fetch question error:", err);
