@@ -38,8 +38,16 @@ async function transcribeAudio(filePath) {
 
   const data = await response.json();
 
+  const transcript = data?.text?.trim();
+  if (!transcript) {
+    throw new Error("Transcription returned empty text");
+  }
+
   return {
-    text: data.text,
+    // Canonical contract for consumers.
+    transcript,
+    // Backward-compatible alias for older callers.
+    text: transcript,
     words: data.words || [],
   };
 }

@@ -1,4 +1,4 @@
-export function evaluateAgreement(relevance, score) {
+function evaluateAgreement(relevance, score) {
   if (relevance.label === "CONTRADICTION") {
     return {
       finalScore: 0,
@@ -18,3 +18,7 @@ export function evaluateAgreement(relevance, score) {
     verdict: "relevant"
   };
 }
+
+module.exports = {
+  evaluateAgreement
+};
