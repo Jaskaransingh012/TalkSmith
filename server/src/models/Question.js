@@ -12,6 +12,11 @@ const questionSchema = new mongoose.Schema(
       enum: ["dsa", "hr", "technical", "mixed"],
       required: true
     },
+    difficulty: {
+      type: String,
+      enum: ["easy", "medium", "hard"],
+      default: "medium"
+    },
     skills: {
       type: [String],
       required: true,

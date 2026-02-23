@@ -38,13 +38,17 @@ function computeSpeechMetrics(words) {
     }
   }
 
+  const silenceRatio = durationSec > 0 ? totalPauseTime / durationSec : 0;
+
   return {
     durationSec: Number(durationSec.toFixed(2)),
     wordCount,
     speakingRateWPM,
     fillerCount,
     longPauses,
-    totalPauseTime: Number(totalPauseTime.toFixed(2))
+    totalPauseTime: Number(totalPauseTime.toFixed(2)),
+    silenceRatio: Number(silenceRatio.toFixed(3)),
+    silenceDetected: silenceRatio > 0.3
   };
 }
 
