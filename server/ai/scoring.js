@@ -1,8 +1,8 @@
-import { pipeline } from "@xenova/transformers";
+const { pipeline } = require("@xenova/transformers");
 
 let embedder;
 
-export async function initScoringModel() {
+async function initScoringModel() {
   if (!embedder) {
     embedder = await pipeline(
       "feature-extraction",
@@ -18,7 +18,7 @@ function cosineSimilarity(a, b) {
   return dot / (magA * magB);
 }
 
-export async function scoreAnswer(question, answer) {
+async function scoreAnswer(question, answer) {
   const qEmb = await embedder(question);
   const aEmb = await embedder(answer);
 
@@ -30,3 +30,8 @@ export async function scoreAnswer(question, answer) {
     score
   };
 }
+
+module.exports = {
+  initScoringModel,
+  scoreAnswer
+};

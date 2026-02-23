@@ -40,10 +40,29 @@ function computeFinalInterviewScore({
   /* -----------------------------
      WEIGHTED FINAL SCORE
   ------------------------------ */
+  // Weight distribution by signal importance.
+  // We normalize dynamically so effective weights always sum to 1.0.
+  const weights = {
+    answerQuality: 0.4,
+    delivery: 0.3,
+    star: 0.2
+  };
+
+  const totalWeight =
+    weights.answerQuality +
+    weights.delivery +
+    weights.star;
+
+  const normalizedWeights = {
+    answerQuality: weights.answerQuality / totalWeight,
+    delivery: weights.delivery / totalWeight,
+    star: weights.star / totalWeight
+  };
+
   let finalScore =
-    answerQualityScore * 0.4 +
-    deliveryScore * 0.3 +
-    starScore * 0.2;
+    answerQualityScore * normalizedWeights.answerQuality +
+    deliveryScore * normalizedWeights.delivery +
+    starScore * normalizedWeights.star;
 
   /* -----------------------------
      SAFETY CAPS (very important)

@@ -1,8 +1,8 @@
-import { pipeline } from "@xenova/transformers";
+const { pipeline } = require("@xenova/transformers");
 
 let nli;
 
-export async function initRelevanceModel() {
+async function initRelevanceModel() {
   if (!nli) {
     nli = await pipeline(
       "text-classification",
@@ -11,7 +11,7 @@ export async function initRelevanceModel() {
   }
 }
 
-export async function checkRelevance(question, answer) {
+async function checkRelevance(question, answer) {
   const result = await nli({
     premise: question,
     hypothesis: answer
@@ -22,3 +22,8 @@ export async function checkRelevance(question, answer) {
     confidence: Number(result[0].score.toFixed(3))
   };
 }
+
+module.exports = {
+  initRelevanceModel,
+  checkRelevance
+};

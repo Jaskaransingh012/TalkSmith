@@ -19,21 +19,22 @@ const transcribeInterview = async (req, res) => {
 
     /* 2️⃣ Audio → Text */
     const transcriptData = await transcribeAudio(req.file.path);
-    // transcriptData = { transcript, words }
+    // Standard contract: { transcript, words }. Keep fallback for compatibility.
+    const transcript = transcriptData?.transcript || transcriptData?.text;
 
-    if (!transcriptData?.transcript || !transcriptData?.words) {
+    if (!transcript || !Array.isArray(transcriptData?.words)) {
       throw new Error("Invalid transcription output");
     }
 
     /* 3️⃣ Delivery / speech analysis */
     const deliveryAnalysis = analyzeInterviewSpeech({
-      transcript: transcriptData.transcript,
+      transcript,
       words: transcriptData.words
     });
 
     /* 4️⃣ Answer quality analysis (content-level, async-ready) */
     const answerQuality = await answerQualityAnalysis({
-      transcript: transcriptData.transcript,
+      transcript,
       question
       // llmClient can be injected later
     });
@@ -50,7 +51,7 @@ const transcribeInterview = async (req, res) => {
 
     /* 7️⃣ Final response (single response, clean contract) */
     return res.status(200).json({
-      transcript: transcriptData.transcript,
+      transcript,
       analysis: {
         delivery: deliveryAnalysis,
         answerQuality,
