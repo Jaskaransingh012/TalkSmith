@@ -1,30 +1,90 @@
 module.exports = {
   technical: [
-    "What is JavaScript?",
-    "Explain closures",
-    "Difference between var, let and const"
+    {
+      text: "What is JavaScript?",
+      skills: ["javascript", "problem_solving", "communication"]
+    },
+    {
+      text: "Explain closures",
+      skills: ["javascript", "problem_solving", "communication"]
+    },
+    {
+      text: "Difference between var, let and const",
+      skills: ["javascript", "problem_solving", "communication"]
+    }
   ],
   hr: [
-    "Tell me about yourself",
-    "What are your strengths?",
-    "How do you handle pressure?"
+    {
+      text: "Tell me about yourself",
+      skills: ["communication", "problem_solving"]
+    },
+    {
+      text: "What are your strengths?",
+      skills: ["communication", "problem_solving"]
+    },
+    {
+      text: "How do you handle pressure?",
+      skills: ["communication", "problem_solving"]
+    }
   ],
   dsa: [
-    "What is time complexity?",
-    "Explain binary search",
-    "What is a stack?"
+    {
+      text: "What is time complexity?",
+      skills: ["dsa", "problem_solving", "communication"]
+    },
+    {
+      text: "Explain binary search",
+      skills: ["dsa", "problem_solving", "communication"]
+    },
+    {
+      text: "What is a stack?",
+      skills: ["dsa", "problem_solving", "communication"]
+    }
   ],
   mixed: [
-    "What is JavaScript?",
-    "Why Manjithia is the Goat?",
-    "Explain closures",
-    "Difference between var, let and const",
-    "Tell me about yourself",
-    "What are your strengths?",
-    "Why you dont support khalistan",
-    "How do you handle pressure?",
-    "What is time complexity?",
-    "Explain binary search",
-    "What is a stack?"
+    {
+      text: "What is JavaScript?",
+      skills: ["javascript", "problem_solving", "communication"]
+    },
+    {
+      text: "Why Manjithia is the Goat?",
+      skills: ["communication", "problem_solving"]
+    },
+    {
+      text: "Explain closures",
+      skills: ["javascript", "problem_solving", "communication"]
+    },
+    {
+      text: "Difference between var, let and const",
+      skills: ["javascript", "problem_solving", "communication"]
+    },
+    {
+      text: "Tell me about yourself",
+      skills: ["communication", "problem_solving"]
+    },
+    {
+      text: "What are your strengths?",
+      skills: ["communication", "problem_solving"]
+    },
+    {
+      text: "Why you dont support khalistan",
+      skills: ["communication", "problem_solving"]
+    },
+    {
+      text: "How do you handle pressure?",
+      skills: ["communication", "problem_solving"]
+    },
+    {
+      text: "What is time complexity?",
+      skills: ["dsa", "problem_solving", "communication"]
+    },
+    {
+      text: "Explain binary search",
+      skills: ["dsa", "problem_solving", "communication"]
+    },
+    {
+      text: "What is a stack?",
+      skills: ["dsa", "problem_solving", "communication"]
+    }
   ]
 };

@@ -6,6 +6,14 @@ const interviewSessionSchema = new mongoose.Schema(
       ref: "User",
       required: true
     },
+    consecutiveNoGradeCount: {
+      type: Number,
+      default: 0
+    },
+    isFlaggedForAbuse: {
+      type: Boolean,
+      default: false
+    },
     interviewType: {
       type: String,
       enum: ["dsa", "hr", "technical", "mixed"],
@@ -21,15 +29,17 @@ const interviewSessionSchema = new mongoose.Schema(
       default: 0
     },
     questions: {
-      type: [String],
+      type: [mongoose.Schema.Types.Mixed],
       default: []
     },
     answers: [
       {
-
-
         questionIndex: Number,
         question: String,
+        questionSkills: {
+          type: [String],
+          default: []
+        },
         answer: String,
         relevance: String,
         relevanceConfidence: Number,
@@ -47,7 +57,7 @@ const interviewSessionSchema = new mongoose.Schema(
         semanticSimilarity: Number,
         gradeType: {
           type: String,
-          enum: ["NO_GRADE", "LOW_CONFIDENCE", "FULL"],
+          enum: ["NO_GRADE", "PARTIAL", "LOW_CONFIDENCE", "FULL"],
           default: "NO_GRADE"
         },
         gradeReason: String,
