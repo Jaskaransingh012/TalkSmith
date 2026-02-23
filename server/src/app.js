@@ -1,8 +1,12 @@
 const express = require("express");
+const helmet = require("helmet");
+const cookieParser = require("cookie-parser");
 const mongoose = require("mongoose");
 const app = express();
 
-app.use(express.json());
+app.use(helmet());
+app.use(cookieParser());
+app.use(express.json({ limit: "1mb" }));
 
 // Developer-safety checks for common API testing mistakes
 app.use((req, res, next) => {
@@ -39,6 +43,7 @@ app.use((req, res, next) => {
 });
 
 // Routes
+app.use("/api/auth", require("../routes/auth.routes"));
 app.use("/api/users", require("../routes/user.routes"));
 app.use("/api/interview", require("../routes/interview.routes"));
 app.use("/api/interview/session", require("../routes/interviewSession.routes"));
