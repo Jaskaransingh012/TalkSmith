@@ -4,6 +4,7 @@ const { analyzeInterviewSpeech } = require("../services/interviewAnalysis.servic
 const { answerQualityAnalysis } = require("../services/answerQuality.service");
 const { generateAnswerFeedback } = require("../services/answerFeedback.service");
 const { computeFinalInterviewScore } = require("../services/finalInterviewScore.service");
+const { logInterviewEvent } = require("../services/logger.service");
 
 const MAX_TRANSCRIPT_CHARS = 4000;
 
@@ -40,6 +41,18 @@ const transcribeInterview = async (req, res) => {
       words: transcriptData.words
     });
 
+    if (!deliveryAnalysis?.metrics) {
+      return res.status(422).json({
+        message: "Speech quality too low for reliable analysis"
+      });
+    }
+
+    if (deliveryAnalysis.metrics.wordCount < 3 || deliveryAnalysis.metrics.durationSec < 2) {
+      return res.status(422).json({
+        message: "Insufficient speech content for analysis"
+      });
+    }
+
     /* 4️⃣ Answer quality analysis (content-level, async-ready) */
     const answerQuality = await answerQualityAnalysis({
       transcript,
@@ -57,6 +70,14 @@ const transcribeInterview = async (req, res) => {
       star: deliveryAnalysis.star
     });
 
+    logInterviewEvent("interview.audio.analyzed", {
+      durationSec: deliveryAnalysis.metrics.durationSec,
+      wordCount: deliveryAnalysis.metrics.wordCount,
+      fillerCount: deliveryAnalysis.metrics.fillerCount,
+      silenceRatio: deliveryAnalysis.metrics.silenceRatio,
+      silenceDetected: deliveryAnalysis.metrics.silenceDetected
+    });
+
     /* 7️⃣ Final response (single response, clean contract) */
     return res.status(200).json({
       transcript,
@@ -64,6 +85,14 @@ const transcribeInterview = async (req, res) => {
         delivery: deliveryAnalysis,
         answerQuality,
         answerFeedback,
+        behavioralMeta: {
+          speakingRateWPM: deliveryAnalysis.metrics.speakingRateWPM,
+          fillerCount: deliveryAnalysis.metrics.fillerCount,
+          longPauses: deliveryAnalysis.metrics.longPauses,
+          silenceRatio: deliveryAnalysis.metrics.silenceRatio,
+          silenceDetected: deliveryAnalysis.metrics.silenceDetected,
+          durationSec: deliveryAnalysis.metrics.durationSec
+        },
         finalScore
       }
     });

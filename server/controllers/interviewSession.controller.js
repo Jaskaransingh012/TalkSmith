@@ -5,6 +5,9 @@ const { scoreAnswerWithAI } = require("../services/aiScoring.service");
 const { checkRelevance } = require("../services/hfRelevance.service");
 const { scoreAnswer } = require("../services/hfScoring.service");
 const { validateSkills } = require("../src/utils/skillValidator");
+const { adjustDifficulty } = require("../services/difficultyEngine.service");
+const { generateFollowUpQuestion } = require("../services/followUpGenerator.service");
+const { logInterviewEvent } = require("../services/logger.service");
 
 const {
   generateInterviewSummary
@@ -12,6 +15,39 @@ const {
 
 const ALLOWED_ROLES = ["intern", "junior", "mid"];
 const MAX_ANSWER_CHARS = 4000;
+const MAX_FOLLOW_UPS_PER_SESSION = 2;
+
+function shuffleOnce(items = []) {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function computeWeakSkillsFromSession(session) {
+  const skillStats = {};
+
+  for (const answer of session.answers || []) {
+    const score = Number(answer.finalScore ?? 0);
+    const skills = Array.isArray(answer.questionSkills) ? answer.questionSkills : [];
+
+    for (const skill of skills) {
+      if (!skillStats[skill]) {
+        skillStats[skill] = { total: 0, count: 0 };
+      }
+      skillStats[skill].total += score;
+      skillStats[skill].count += 1;
+    }
+  }
+
+  return Object.keys(skillStats)
+    .filter((skill) => {
+      const avg = skillStats[skill].total / Math.max(skillStats[skill].count, 1);
+      return avg < 2.5;
+    });
+}
 
 const getInterviewSummary = async (req, res) => {
   try {
@@ -26,6 +62,12 @@ const getInterviewSummary = async (req, res) => {
     }
 
     const summary = await generateInterviewSummary(req.session || sessionId, { role });
+
+    logInterviewEvent("interview.summary.generated", {
+      userId: req.user?.id,
+      sessionId,
+      readiness: summary?.overall?.readiness
+    });
 
     return res.status(200).json(summary);
   } catch (err) {
@@ -86,11 +128,19 @@ const submitAnswer = async (req, res) => {
         : Array.isArray(questionItem?.skills)
           ? questionItem.skills
           : [];
+    const questionDifficulty =
+      typeof questionItem === "string"
+        ? session.currentDifficulty || "medium"
+        : questionItem?.difficulty || session.currentDifficulty || "medium";
 
     // 🚫 Prevent skipping or double answering
     if (session.answers.length !== index) {
       return res.status(400).json({ message: "Answer already submitted" });
     }
+
+    const responseTimeMs = session.lastQuestionAt
+      ? Date.now() - session.lastQuestionAt.getTime()
+      : null;
 
     const minRelevanceConfidence = 0.6;
     let relevanceResult = null;
@@ -194,10 +244,18 @@ const submitAnswer = async (req, res) => {
     }
 
     session.answers.push({
+      questionId: typeof questionItem === "string" ? null : questionItem?.id || null,
       questionIndex: index,
       question,
+      questionDifficulty,
       questionSkills,
       answer,
+      behavioralMeta: {
+        responseTimeMs,
+        responseTimeSec: responseTimeMs !== null
+          ? Number((responseTimeMs / 1000).toFixed(2))
+          : null
+      },
       relevance: relevanceLabel,
       relevanceConfidence,
       semanticSimilarity: similarity || 0,
@@ -210,6 +268,42 @@ const submitAnswer = async (req, res) => {
       finalScore
     });
 
+    const rollingAverage = session.answers.length
+      ? session.answers.reduce((sum, a) => sum + Number(a.finalScore ?? 0), 0) / session.answers.length
+      : 0;
+
+    session.currentDifficulty = adjustDifficulty({
+      currentDifficulty: session.currentDifficulty || "medium",
+      answerQualityScore: Number((rollingAverage * 2).toFixed(2))
+    });
+
+    // ┌─ FOLLOW-UP ORCHESTRATION (Option A: Supplemental Metadata)
+    // │  Follow-ups are generated contextually but attached as metadata only.
+    // │  They do NOT modify the core question queue.
+    // │  Integration: client may use followUps[] array for adaptive UI suggestions.
+    // │  Constraint: max 2 per session enforced via followUpCount gate.
+    // └─
+    let generatedFollowUp = null;
+    if (session.followUpCount < MAX_FOLLOW_UPS_PER_SESSION) {
+      const weakSkills = computeWeakSkillsFromSession(session);
+      generatedFollowUp = generateFollowUpQuestion({
+        previousQuestion: question,
+        answer,
+        gradeType,
+        weakSkills,
+        difficulty: session.currentDifficulty,
+        primarySkill: questionSkills[0]
+      });
+
+      if (generatedFollowUp && typeof questionItem === "object" && questionItem) {
+        if (!Array.isArray(questionItem.followUps)) {
+          questionItem.followUps = [];
+        }
+        questionItem.followUps.push(generatedFollowUp);
+        session.followUpCount += 1;
+      }
+    }
+
     session.currentQuestionIndex++;
     session.lastQuestionAt = new Date();
 
@@ -219,7 +313,22 @@ const submitAnswer = async (req, res) => {
       session.endedAt = new Date();
     }
 
+    const upcomingQuestion = session.questions[session.currentQuestionIndex];
+    if (upcomingQuestion && typeof upcomingQuestion === "object") {
+      upcomingQuestion.difficulty = session.currentDifficulty;
+    }
+
     await session.save();
+
+    logInterviewEvent("interview.answer.submitted", {
+      userId: req.user?.id,
+      sessionId,
+      questionIndex: index,
+      gradeType,
+      score: finalScore,
+      currentDifficulty: session.currentDifficulty,
+      generatedFollowUp: Boolean(generatedFollowUp)
+    });
 
     return res.json({
       message:
@@ -232,7 +341,9 @@ const submitAnswer = async (req, res) => {
       score: finalScore,
       gradeType,
       gradeReason,
-      scored: shouldScore
+      scored: shouldScore,
+      currentDifficulty: session.currentDifficulty,
+      generatedFollowUp
     });
 
   } catch (err) {
@@ -275,10 +386,27 @@ const startInterview = async (req, res) => {
       }
 
       return {
+        id: item.id || `${focus}-${item.text.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40)}`,
         text: item.text,
-        skills
+        skills,
+        difficulty: "medium",
+        followUps: []
       };
     });
+
+    const shuffledQuestions = shuffleOnce(normalizedQuestions)
+      .map((question, idx, arr) => {
+        let difficulty = "medium";
+        const progress = idx / Math.max(arr.length - 1, 1);
+        if (progress <= 0.33) difficulty = "easy";
+        else if (progress >= 0.67) difficulty = "hard";
+
+        return {
+          ...question,
+          difficulty,
+          order: idx
+        };
+      });
 
     const userId = req.user?.id;
     if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
@@ -288,8 +416,16 @@ const startInterview = async (req, res) => {
     const session = await InterviewSession.create({
       userId,
       interviewType: focus,
-      questions: normalizedQuestions,
-      status: "ASKING"
+      questions: shuffledQuestions,
+      status: "ASKING",
+      currentDifficulty: "medium"
+    });
+
+    logInterviewEvent("interview.session.started", {
+      userId,
+      sessionId: session._id,
+      focus,
+      questionCount: shuffledQuestions.length
     });
 
     return res.status(201).json({
@@ -332,6 +468,13 @@ const fetchCurrentQuestion = async (req, res) => {
     session.lastQuestionAt = new Date();
     await session.save();
 
+    logInterviewEvent("interview.question.served", {
+      userId: req.user?.id,
+      sessionId,
+      questionIndex: session.currentQuestionIndex,
+      difficulty: typeof question === "string" ? null : question?.difficulty || null
+    });
+
     const questionText =
       typeof question === "string"
         ? question
@@ -346,7 +489,8 @@ const fetchCurrentQuestion = async (req, res) => {
 
     return res.status(200).json({
       question: questionText,
-      questionSkills
+      questionSkills,
+      difficulty: typeof question === "string" ? session.currentDifficulty : question?.difficulty || session.currentDifficulty
     });
 
   } catch (err) {

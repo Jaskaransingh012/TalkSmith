@@ -67,4 +67,28 @@ app.use((req, res) => {
   });
 });
 
+// Centralized error middleware (must be last)
+// Catches both synchronous and asynchronous errors thrown in route handlers
+app.use((err, req, res, next) => {
+  console.error("[Error]", {
+    name: err.name,
+    message: err.message,
+    status: err.status || err.statusCode || 500,
+    path: req.path,
+    method: req.method,
+    timestamp: new Date().toISOString()
+  });
+
+  const status = err.status || err.statusCode || 500;
+  const message =
+    status === 500 && process.env.NODE_ENV === "production"
+      ? "Internal Server Error"
+      : err.message || "An error occurred";
+
+  res.status(status).json({
+    message,
+    ...(process.env.NODE_ENV !== "production" && { error: err.name })
+  });
+});
+
 module.exports = app;

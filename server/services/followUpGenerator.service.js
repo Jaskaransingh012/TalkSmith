@@ -5,34 +5,59 @@ console.log("🔥 followUpGenerator.service.js LOADED");
  */
 function generateFollowUpQuestion({
   previousQuestion,
-  answerAnalysis,
+  answer,
+  gradeType,
+  weakSkills = [],
   difficulty,
   primarySkill
 }) {
-  if (!previousQuestion || !answerAnalysis) return null;
+  if (!previousQuestion || !answer) return null;
 
-  const { confidenceScore, clarityScore } = answerAnalysis;
+  const normalizedAnswer = String(answer).toLowerCase();
+  const conciseAnswer = normalizedAnswer.split(/\s+/).length < 20;
+  const targetSkill = weakSkills[0] || primarySkill || "problem_solving";
 
-  // Low clarity → ask to explain deeper
-  if (clarityScore < 6) {
+  if (gradeType === "NO_GRADE") {
     return {
-      type: "clarification",
-      text: `Can you explain that again in a simpler way?`
+      type: "generated_follow_up",
+      generated: true,
+      skill: targetSkill,
+      text: `Your previous answer was not aligned. In one clear example, explain the core concept behind ${targetSkill}.`
     };
   }
 
-  // High confidence → increase difficulty
-  if (confidenceScore > 8) {
+  if (conciseAnswer) {
     return {
-      type: "depth",
-      text: `Can you go deeper into how this works internally?`
+      type: "generated_follow_up",
+      generated: true,
+      skill: targetSkill,
+      text: `Can you expand your answer with a concrete implementation detail related to ${targetSkill}?`
     };
   }
 
-  // Default probing follow-up
+  if (normalizedAnswer.includes("because") || normalizedAnswer.includes("therefore")) {
+    return {
+      type: "generated_follow_up",
+      generated: true,
+      skill: targetSkill,
+      text: `Good reasoning so far. What trade-offs would you consider for ${targetSkill} in production?`
+    };
+  }
+
+  if (difficulty === "hard") {
+    return {
+      type: "generated_follow_up",
+      generated: true,
+      skill: targetSkill,
+      text: `Now optimize your approach and discuss edge cases tied to ${targetSkill}.`
+    };
+  }
+
   return {
-    type: "probe",
-    text: `Can you give a real-world example related to this?`
+    type: "generated_follow_up",
+    generated: true,
+    skill: targetSkill,
+    text: `Can you relate this answer to a real production scenario involving ${targetSkill}?`
   };
 }
 

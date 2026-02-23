@@ -28,19 +28,34 @@ const interviewSessionSchema = new mongoose.Schema(
       type: Number,
       default: 0
     },
+    currentDifficulty: {
+      type: String,
+      enum: ["easy", "medium", "hard"],
+      default: "medium"
+    },
+    followUpCount: {
+      type: Number,
+      default: 0
+    },
     questions: {
       type: [mongoose.Schema.Types.Mixed],
       default: []
     },
     answers: [
       {
+        questionId: String,
         questionIndex: Number,
         question: String,
+        questionDifficulty: String,
         questionSkills: {
           type: [String],
           default: []
         },
         answer: String,
+        behavioralMeta: {
+          responseTimeMs: Number,
+          responseTimeSec: Number
+        },
         relevance: String,
         relevanceConfidence: Number,
         aiScore: {
