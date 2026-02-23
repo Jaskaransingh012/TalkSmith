@@ -1,197 +1,365 @@
 # Mockr 🎤🤖  
-**AI-Powered Interview Evaluation Platform**
+**Enterprise-Grade AI-Powered Interview Evaluation Platform**
 
-Mockr is an AI-driven interview analysis system that evaluates **spoken interview answers** across **delivery, clarity, confidence, structure, relevance, and content quality**, producing a **final interview score (0–100)** along with detailed human-readable feedback.
+Mockr is an intelligent interview analysis system that evaluates **spoken interview answers** through deterministic grading, behavioral analysis, skill aggregation, and adaptive difficulty progression. It combines **speech-to-text, delivery metrics, semantic relevance, content quality assessment, and role-based readiness evaluation** to produce a comprehensive interview score (0–100) with actionable feedback and skill trend analysis.
 
-This project goes beyond simple speech-to-text by analyzing **how** you speak and **what** you say — similar to how a real interviewer would evaluate a candidate.
+Beyond basic speech transcription, Mockr analyzes **how candidates speak**, **what they say**, **their skill coverage**, and **their interview readiness** — replicating how enterprise interviewers assess candidates at scale.
 
 ---
 
-## 🚀 Key Features
+## 🎯 Platform Overview
+
+**Mockr** is organized into three implementation phases:
+
+1. **Phase 1: Core Evaluation** — Speech analysis + answer grading + STAR method detection ✅
+2. **Phase 2: Product Intelligence** — Skill catalog, role thresholds, readiness engine, trend analysis, confidence refinement ✅
+3. **Phase 3: Security & Scale** — JWT auth, ownership enforcement, rate limiting, role-based access, abort safety gates ✅
+
+---
+
+## ✨ Phase 1: Core Evaluation Features
 
 ### 🎙 Audio → Text (Speech-to-Text)
-- Uses **ElevenLabs Speech-to-Text API**
-- Converts interview answers into:
-  - Clean transcript
-  - Word-level timestamps (for pause & trend analysis)
+- **Integration:** ElevenLabs STT API with word-level timestamps
+- **Output:** Clean transcript + word timing data (for pause detection, WPM calculation)
+- **Contract:** Standardized `transcript` field across API surfaces
+- **Resilience:** Handles audio up to 50 MB
 
----
-
-### 🗣 Delivery & Speech Analysis
+### 🗣 Delivery & Speech Metrics
 Analyzes *how you speak*:
-- Speaking rate (WPM)
-- Long pauses & hesitation
-- Filler words usage
-- Nervous start vs strong finish detection
-- Confidence scoring
-- Clarity & structure scoring
+- **Speaking Rate:** WPM (words per minute) with trend analysis over session
+- **Silence & Hesitation:** Long pause detection, silence ratio, filler word usage
+- **Confidence Scoring:** Start/finish confidence, hesitation patterns, momentum detection
+- **Clarity & Structure:** Answer coherence, logical flow, structured vs rambling detection
+- **Speech Trends:** Performance trajectory across multiple questions
+- **Behavioral Metadata:** Response time per question, silence duration, nervous signature signals
 
----
+### ⭐ STAR Method Detection & Structure Analysis
+Automatically evaluates answer framework:
+- **Situation:** Context establishment quality
+- **Task:** Task definition and scope clarity
+- **Action:** Concrete steps and decision documentation
+- **Result:** Outcome metrics and learning extraction
 
-### ⭐ STAR Method Detection
-Automatically detects whether the answer follows the **STAR framework**:
-- Situation
-- Task
-- Action
-- Result
+Categorizes answers as: **strong STAR** (80%+), **partial structure** (50-79%), or **rambling** (<50%).
 
-Helps identify structured, professional answers vs rambling ones.
-
----
-
-### 🧠 Answer Quality Analysis
+### 🧠 Answer Quality & Semantic Analysis
 Analyzes *what you say*:
-- Relevance to the interview question
-- Depth & completeness
-- Use of real-world examples
-- Vagueness penalties
-- Keyword & semantic overlap
+- **Relevance Classification:** HuggingFace NLI (Neutral/Entailment/Contradiction with %confidence)
+- **Semantic Similarity:** MNLI-style scoring (0–1 scale with alignment percentile)
+- **Content Depth:** Keyword coverage (target vs present), examples, specificity measure
+- **Keyword Matching:** Question-answer alignment score
+- **Vagueness Detection:** Automatic penalty for generic/incomplete answers
+
+### 🧾 Feedback Generation
+- **Multi-Channel Feedback:**
+  - Delivery feedback (pace, confidence, clarity, structure recommendations)
+  - Content feedback (relevance, depth, keyword gaps, example suggestions)
+  - STAR methodology feedback (framework adherence score)
+  - Improvement suggestions (specific, actionable coaching tips)
+- **Tone:** Interview-coach friendly, encouraging, growth-focused
+
+### 📊 Deterministic Grading Policy
+Converts ML signals into production-safe grades – **no arbitrary ML scores exposed to users**.
+
+### 🎯 Final Interview Score (0–100)
+Weighted composite: 45% Delivery + 40% Content + 15% Structure
 
 ---
 
-### 🧾 Human-Readable Feedback
-Generates natural feedback such as:
-- Strengths in delivery
-- Weaknesses in structure
-- Suggestions for improvement
-- Interview-style coaching tips
+## 🚀 Phase 2: Product Intelligence Features
+
+### 💼 Skill Catalog & Taxonomy
+- ~20 core competencies + role-specific skill requirements
+- **Readiness gates:** Role-differentiated thresholds (Intern/Junior/Mid)
+- **Follow-up generation:** Max 2 per session, contextual + skill-targeted
+- **Weak skill detection:** Auto-flagged below threshold
+
+### 📈 Readiness Engine
+Role-aware interview readiness with:
+- Hard gates (non-negotiable thresholds)
+- Confidence safeguards
+- Status: READY / NEEDS_WORK / NOT_READY
+- Gap analysis (which skills below threshold, by how much)
+
+### 🔄 Skill Aggregation & Trending
+- Rolling performance history per skill
+- Trend detection (improvement/decline over 3+ sessions)
+- Fairness guards for sparse data (<3 samples)
+- Strength highlights + weak skill identification
+
+### 🎲 Adaptive Difficulty Engine
+- Start: Medium baseline
+- Adjust: Up on strong answers, down on weak answers
+- Persistence: Difficulty choice stored for consistency
+- Rolling average: Quality score influences next question
+
+### 📊 Confidence Calibration
+- Initial: Based on first 3 questions
+- Refinement: Adjusted based on delivery metrics vs ML signals
+- Guard: Prevents inflated scores in low-data scenarios
+- Final: Balanced, conservative score in summary
 
 ---
 
-### 📊 Final Interview Score (0–100)
-A weighted score combining:
-- Delivery performance
-- Answer quality
-- STAR structure adherence
+## 🔐 Phase 3: Security & Authentication Features
 
-This mimics how real interviewers evaluate candidates.
+### 🔑 JWT-Based Authentication
+- **HttpOnly Cookies:** Secure token storage (no XSS exposure)
+- **RBAC:** Intern / Junior / Mid roles with granular permissions
+- **Expiry:** 7-day session lifetime with auto-refresh
+- **Fail-Fast:** Missing `JWT_SECRET` causes boot failure
+
+### 👤 User Management
+- **Normalized Email:** Lowercase, trimmed storage
+- **Password Security:** bcrypt (12 rounds) + pre-save hashing
+- **Safe Responses:** `sanitizeUser()` helper (no password fields exposed)
+- **Role Assignment:** Users get role tier during registration
+
+### 🚪 Access Control Middleware
+- **`protect`:** JWT validation; returns 401 if invalid
+- **`enforceSessionOwnership`:** Users access only their sessions; 403 if violation
+- **`userRateLimit`:** Per-user rate limiting (10 req/min default)
+- **`thinkTime`:** Minimum 3-second delay between question and answer
+
+### ⚠️ Error Handling & Safety
+- **Centralized middleware:** Catches all errors; no prod stack traces
+- **Consistent JSON:** All errors return `{ message, [optional error name] }`
+- **Abuse detection:** Soft abort for flagged sessions (403 response)
+- **Input validation:** Request body caps (1 MB) + transcript limits
+
+### 📋 Audit Logging
+- **Structured JSON events:** Interview lifecycle + behavioral tracking
+- **Compliance-ready:** Supports audit trails for security reviews
+- **Event metadata:** User ID, session ID, timestamp, behavioral signals
+
+---
+
+## 🏗️ Architecture & Directory Structure
+
+```
 Mockr/
-├── client/ # (Future frontend)
-├── server/ # Backend (Node.js / Express)
-│ ├── controllers/ # API request handlers
-│ ├── services/ # Core analysis engines
-│ │ ├── speechToText.service.js
-│ │ ├── speechMetrics.service.js
-│ │ ├── confidenceEngine.service.js
-│ │ ├── clarityStructureEngine.service.js
-│ │ ├── speechTrendEngine.service.js
-│ │ ├── starAnalysis.service.js
-│ │ ├── semanticRelevance.service.js
-│ │ ├── answerQuality.service.js
-│ │ ├── finalInterviewScore.service.js
-│ ├── routes/ # Express routes
-│ ├── utils/ # Helpers
-│ ├── uploads/ # Temporary audio uploads
-│ ├── server.js # App entry point
-│ ├── package.json
-│ └── .env
-└── README.md
-
+├── server/                              # Express.js backend (production)
+│   ├── src/
+│   │   ├── server.js                   # Node.js entry point
+│   │   ├── app.js                      # Express bootstrap + middleware
+│   │   ├── config/
+│   │   │   ├── db.js                   # MongoDB connection
+│   │   │   ├── jwtConfig.js            # JWT secret + expiry
+│   │   │   ├── skillCatalog.js         # Skill taxonomy
+│   │   │   └── roleThresholds.js       # Role-based requirements
+│   │   └── models/
+│   │       ├── User.js                 # User schema + hashing
+│   │       ├── InterviewSession.js     # Session + answers
+│   │       └── Question.js             # Questions + skills
+│   │
+│   ├── controllers/
+│   │   ├── auth.controller.js          # Register/Login/Logout
+│   │   ├── user.controller.js          # User CRUD (sanitized)
+│   │   ├── interview.controller.js     # Transcription + analysis
+│   │   └── interviewSession.controller.js # Session lifecycle + grading
+│   │
+│   ├── routes/
+│   │   ├── auth.routes.js              # /api/auth/*
+│   │   ├── user.routes.js              # /api/users/*
+│   │   ├── interview.routes.js         # /api/interview/transcribe
+│   │   └── interviewSession.routes.js  # /api/interview/session/*
+│   │
+│   ├── middlewares/
+│   │   ├── auth.middleware.js          # JWT verification
+│   │   ├── ownership.middleware.js     # Session ownership
+│   │   ├── userRateLimit.middleware.js # Per-user rate limit
+│   │   ├── rateLimit.middleware.js     # Per-route rate limit
+│   │   └── thinkTime.middleware.js     # Min 3s question→answer
+│   │
+│   ├── services/
+│   │   ├── Auth/Session: auth.service.js, interviewSession.service.js, interviewSummary.service.js
+│   │   ├── Questions: questionGenerator.service.js, followUpGenerator.service.js
+│   │   ├── Speech: speechToText.service.js, speechMetrics.service.js, confidenceEngine.service.js
+│   │   ├── Content: hfRelevance.service.js, hfScoring.service.js, answerQuality.service.js
+│   │   ├── Intelligence: skillAggregator.js, readinessEngine.js, trendAnalyzer.js, difficultyEngine.js
+│   │   └── Logging: logger.service.js (JSON events)
+│   │
+│   ├── utils/
+│   │   ├── sanitizeUser.js            # Safe response helper
+│   │   ├── skillValidator.js          # Skill validation
+│   │   └── (Other utilities)
+│   │
+│   ├── docs/
+│   │   ├── backend-workflow.md         # Complete API flow
+│   │   ├── evaluation-roadmap.md       # Feature status
+│   │   └── API-reference.md            # Endpoint specs
+│   │
+│   ├── uploads/                        # Temp audio storage
+│   ├── package.json
+│   └── .env
+│
+├── frontend/                            # Next.js frontend
+├── client/                              # React + Vite frontend
+└── README.md                            # This file
+```
 
 ---
 
-## 🧠 Final Interview Score Logic
+## 🔄 Complete Request Flow
 
-| Component | Weight |
-|---------|--------|
-| Delivery (confidence, clarity, flow) | 45% |
-| Answer Quality (relevance, depth, examples) | 40% |
-| STAR Structure | 15% |
+### Session-Based Interview (Recommended)
 
-The final score is **capped and normalized** to prevent unfair scoring from one strong signal alone.
+1. **Register/Login** → `POST /api/auth/register` | `POST /api/auth/login`
+   - Returns: JWT in httpOnly cookie + sanitized user
+
+2. **Start Session** → `POST /api/interview/start`
+   - Creates session with shuffled questions
+   - Returns: `sessionId`
+
+3. **Fetch Question** → `GET /api/interview/:sessionId/question`
+   - Returns: Current question + difficulty
+
+4. **Submit Answer** → `POST /api/interview/:sessionId/answer`
+   - Enforces think-time (3s min)
+   - Evaluates: relevance, similarity, grading policy, quality, speech metrics
+   - Generates contextual follow-up (max 2/session)
+   - Persists answer + grade + feedback
+   - Returns: Score, grade, feedback, next question
+
+5. **Get Summary** → `GET /api/interview/:sessionId/summary`
+   - Final score (0–100) + skill aggregation + readiness (READY/NEEDS_WORK/NOT_READY)
+   - Recommendations + performance breakdown
 
 ---
 
-## 📦 Tech Stack
+## 📊 Scoring Pipeline
 
-- **Node.js**
-- **Express.js**
-- **Multer** (audio uploads)
-- **ElevenLabs Speech-to-Text API**
-- **Custom AI Scoring Engines**
-- (Optional / Future) LLM-based semantic relevance
+### Deterministic Grading
+```
+HF NLI Output → Decision Tree → Grade (NO_GRADE / LOW_CONFIDENCE / FULL)
+```
+No arbitrary ML scores in responses; deterministic grades only.
+
+### Final Score Calculation
+```
+final_score = (delivery × 0.45) + (content × 0.40) + (structure × 0.15)
+```
+
+### Role-Based Readiness
+```
+Per-skill aggregation → Role-specific gates → Status (READY/NEEDS_WORK/NOT_READY)
+```
 
 ---
 
-## 🔐 Environment Variables
+## 🛡️ Security Features
 
-Create a `.env` file inside `server/`:
+| Feature | Implementation |
+|---------|-----------------|
+| **Password** | bcrypt (12 rounds) + `select: false` |
+| **Auth** | JWT httpOnly cookies (7-day expiry) |
+| **Access** | Ownership middleware + role checks |
+| **Rate Limit** | Per-user (10 req/min) + per-route |
+| **Error** | Centralized middleware; no prod traces |
+| **Input** | Body caps (1 MB) + transcript limits |
+| **Sanitization** | `sanitizeUser()` removes sensitive fields |
+| **Abuse** | Session flagging + soft abort |
+| **Logging** | Structured JSON events |
+| **Headers** | Helmet.js (CSP, X-Frame, HSTS) |
+
+---
+
+## 🚀 Setup & Deployment
+
+### Prerequisites
+- Node.js 18+
+- MongoDB 5.0+
+- ElevenLabs API key
+- HuggingFace API access
+
+### Local Setup
+
+```bash
+cd server
+npm install
+cp .env.example .env
+# Edit .env with credentials
+npm start
+```
+
+### Environment Variables
 
 ```env
 PORT=8080
-ELEVENLABS_API_KEY=your_api_key_here
-MONGO_URI=your_mongo_connection_string
+NODE_ENV=production
+MONGODB_URI=mongodb://localhost:27017/mockr
+JWT_SECRET=your_secret_key_here
+JWT_EXPIRES_IN=7d
+ELEVENLABS_API_KEY=your_key
+HUGGINGFACE_API_KEY=your_key
+ENABLE_ADAPTIVE_DIFFICULTY=true
+ENABLE_SKILL_TRACKING=true
+ENABLE_READINESS_EVAL=true
+```
 
-▶️ Running the Project Locally
-1️⃣ Install dependencies
-cd server
-npm install
+### Docker
 
-2️⃣ Start the server
-npm run dev
-
-
-Server runs at:
-
-http://localhost:8080
-
-🧪 API Usage
-POST /api/interview/transcribe
-
-Request (form-data):
-
-Key	Type	Value
-audio	File	.wav or .mp3 interview answer
-question	Text	Interview question
-
-Response:
-
-{
-  "transcript": "...",
-  "analysis": {
-    "delivery": { ... },
-    "answerQuality": { ... },
-    "answerFeedback": [ ... ],
-    "finalScore": {
-      "finalInterviewScore": 82,
-      "breakdown": { ... }
-    }
-  }
-}
-
-🎯 Why This Project Matters
-
-~Mockr is designed to:
-
-~Simulate real interview evaluation
-
-~Provide actionable feedback, not generic scores
-
-~Help candidates improve communication & structure
-
-~Serve as a foundation for AI interview coaching platforms
-
-~This is not a toy project — it reflects real-world interview dynamics.
-
-🔮 Future Improvements
-
-~LLM-based semantic relevance (Gemini / GPT)
-
-~Multi-question interview sessions
-
-~Role-based scoring (HR vs Tech)
-
-~Frontend dashboard with charts
-
-~Interview readiness rating
+```bash
+docker build -t mockr-server .
+docker run -p 8080:8080 --env-file .env mockr-server
+```
 
 ---
 
-## 🧭 Evaluation Engine Roadmap
+## 📚 Documentation
 
-See [server/docs/evaluation-roadmap.md](server/docs/evaluation-roadmap.md) for planned refinements and design rationale.
+- [Backend Workflow](./server/docs/backend-workflow.md) — Complete API & architecture
+- [Evaluation Roadmap](./server/docs/evaluation-roadmap.md) — Feature status
+- [API Reference](./server/docs/API-reference.md) — Detailed specs
+- [Deployment Guide](./server/docs/DEPLOYMENT.md) — Docker & cloud
 
 ---
 
-## 🏗 Architecture Overview
+## 🎯 Feature Completeness
+
+### Phase 1: Core Evaluation ✅
+- [x] Speech-to-text + metrics + confidence + clarity + STAR
+- [x] Answer quality + semantic relevance
+- [x] Deterministic grading policy
+- [x] Final score (0–100) + feedback
+
+### Phase 2: Product Intelligence ✅
+- [x] Skill catalog + readiness engine
+- [x] Skill aggregation + trending
+- [x] Adaptive difficulty + confidence calibration
+- [x] Follow-up generation + weak skill detection
+
+### Phase 3: Security & Auth ✅
+- [x] JWT auth + RBAC + ownership + rate limits
+- [x] User sanitization + error middleware
+- [x] Audit logging + abuse detection
+
+---
+
+## 🤝 Contributing
+
+1. Create feature branch from `workbyAbhiraj`
+2. Make changes with clear commit messages
+3. Push to branch
+4. Create PR to `main` (requires code review)
+5. Documentation updates: push directly to `main` after review
+
+---
+
+## 📝 License
+
+MIT License — See [LICENSE](./LICENSE) file for details.
+
+---
+
+## 🔗 Links
+
+- **GitHub:** https://github.com/Jaskaransingh012/Mockr
+- **Issues:** [GitHub Issues](https://github.com/Jaskaransingh012/Mockr/issues)
+- **PRs:** [GitHub PRs](https://github.com/Jaskaransingh012/Mockr/pulls)
+
+---
+
+**Last Updated:** February 23, 2026 | **Status:** ✅ Production Ready 🚀
 
