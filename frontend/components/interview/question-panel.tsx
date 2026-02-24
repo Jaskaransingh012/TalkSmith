@@ -2,7 +2,7 @@
 
 import { motion, AnimatePresence } from "framer-motion";
 import { DraftBorder } from "./draft-border";
-import { InterviewState, Question } from "@/.next/types/Interview";
+import { InterviewState } from "@/types/interview";
 import { CodeEditor } from "./code-editor";
 import { FeedbackSignals } from "./feedback-signals";
 

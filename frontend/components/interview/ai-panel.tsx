@@ -3,7 +3,7 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { DraftBorder } from "./draft-border";
 import { StatusIndicator } from "./status-indicator";
-import { InterviewStatus } from "@/.next/types/Interview";
+import { InterviewStatus } from "@/types/interview";
 import { Mic } from "lucide-react";
 
 interface AIPanelProps {

@@ -3,8 +3,15 @@
 
 import { motion } from 'framer-motion';
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 
-export default function FormSection({ title, children, delay = 0 }) {
+interface FormSectionProps {
+  title: string;
+  children: ReactNode;
+  delay?: number;
+}
+
+export default function FormSection({ title, children, delay = 0 }: FormSectionProps) {
   const [isFocused, setIsFocused] = useState(false);
 
   return (
