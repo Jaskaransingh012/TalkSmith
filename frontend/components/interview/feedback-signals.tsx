@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { FeedbackMetrics } from "@/.next/types/Interview";
+import { FeedbackMetrics } from "@/types/interview";
 
 interface FeedbackSignalsProps {
   metrics: FeedbackMetrics;

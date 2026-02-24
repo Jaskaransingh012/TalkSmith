@@ -4,7 +4,7 @@ import { useState, useCallback } from "react";
 import { AIPanel } from "@/components/interview/ai-panel";
 import { QuestionPanel } from "@/components/interview/question-panel";
 import { UtilityBar } from "@/components/interview/utility-bar";
-import { InterviewState, Question } from "@/.next/types/Interview";
+import { InterviewState, Question } from "@/types/interview";
 
 // Sample questions for demonstration
 const sampleQuestions: Question[] = [

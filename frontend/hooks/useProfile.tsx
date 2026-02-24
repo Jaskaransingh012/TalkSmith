@@ -1,7 +1,7 @@
 // hooks/useProfile.ts
 "use client";
 import { useState, useEffect } from 'react';
-import { UserProfile, InterviewPreferences, ProfileStats, Subscription, ProfileFormState } from '@/.next/types/Profile';
+import { UserProfile, InterviewPreferences, ProfileStats, Subscription, ProfileFormState } from '@/types/profile';
 
 export const useProfile = () => {
   const [profile, setProfile] = useState<UserProfile>({

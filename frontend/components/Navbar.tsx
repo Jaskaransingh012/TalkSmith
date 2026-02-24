@@ -31,6 +31,7 @@ export function Navbar({
   onThemeChange,
   chainEnabled = true,
 }: NavbarProps) {
+  const clerkEnabled = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
   const [chainPulled, setChainPulled] = useState(false);
   const [chainLength, setChainLength] = useState(48);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -97,33 +98,65 @@ export function Navbar({
 
       {/* Right Actions */}
       <div className="flex items-center gap-3">
-        {/* Sign In Button */}
-        <SignedOut>
-          <SignInButton>
-            <button className="
-            hidden sm:inline-flex
-            px-4 py-1.5 text-sm font-medium
-            rounded-lg cursor-pointer
-            bg-gray-900 text-white
-            dark:bg-white dark:text-gray-900
-            hover:opacity-90 transition
-            ">Sign in</button>
-          </SignInButton>
-          <SignUpButton>
-            <button className="
-            hidden sm:inline-flex
-            px-4 py-1.5 text-sm font-medium
-            rounded-lg cursor-pointer
-            bg-gray-900 text-white
-            dark:bg-white dark:text-gray-900
-            hover:opacity-90 transition
-            ">Sign Up</button>
-          </SignUpButton>
-        </SignedOut>
-        
-        <SignedIn>
-          <UserButton />
-        </SignedIn>
+        {clerkEnabled ? (
+          <>
+            <SignedOut>
+              <SignInButton>
+                <button className="
+                hidden sm:inline-flex
+                px-4 py-1.5 text-sm font-medium
+                rounded-lg cursor-pointer
+                bg-gray-900 text-white
+                dark:bg-white dark:text-gray-900
+                hover:opacity-90 transition
+                ">Sign in</button>
+              </SignInButton>
+              <SignUpButton>
+                <button className="
+                hidden sm:inline-flex
+                px-4 py-1.5 text-sm font-medium
+                rounded-lg cursor-pointer
+                bg-gray-900 text-white
+                dark:bg-white dark:text-gray-900
+                hover:opacity-90 transition
+                ">Sign Up</button>
+              </SignUpButton>
+            </SignedOut>
+
+            <SignedIn>
+              <UserButton />
+            </SignedIn>
+          </>
+        ) : (
+          <>
+            <Link
+              href="/signin"
+              className="
+              hidden sm:inline-flex
+              px-4 py-1.5 text-sm font-medium
+              rounded-lg cursor-pointer
+              bg-gray-900 text-white
+              dark:bg-white dark:text-gray-900
+              hover:opacity-90 transition
+              "
+            >
+              Sign in
+            </Link>
+            <Link
+              href="/signup"
+              className="
+              hidden sm:inline-flex
+              px-4 py-1.5 text-sm font-medium
+              rounded-lg cursor-pointer
+              bg-gray-900 text-white
+              dark:bg-white dark:text-gray-900
+              hover:opacity-90 transition
+              "
+            >
+              Sign Up
+            </Link>
+          </>
+        )}
 
         {/* Mobile Menu */}
         <button

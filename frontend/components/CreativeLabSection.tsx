@@ -277,7 +277,9 @@ const CreativeLab: React.FC = () => {
        {cards.map((card, index) => (
          <div
            key={card.id}
-           ref={el => cardRefs.current[index] = el}
+           ref={(el) => {
+             cardRefs.current[index] = el;
+           }}
            className="absolute select-none"
            style={{
              width: card.width,
@@ -286,7 +288,7 @@ const CreativeLab: React.FC = () => {
              top: 0,
              pointerEvents: 'auto', // Re-enable clicks only on cards
              cursor: isDraggingRef.current ? 'grabbing' : 'grab',
-             transform: `translate(${(card.initialX / 100) * (typeof window !== 'undefined' ? window.innerWidth : 1000) - card.width / 2}px, ${((card.initialY - 20) / 100) * (typeof window !== 'undefined' ? window.innerHeight : 800) - card.height / 2}px) rotate(${card.rotation}deg)`,
+             transform: `translate(calc(${card.initialX}% - ${card.width / 2}px), calc(${card.initialY - 20}% - ${card.height / 2}px)) rotate(${card.rotation}deg)`,
              willChange: 'transform',
            }}
          >

@@ -1,8 +1,13 @@
 // components/DifficultyScale.jsx
 'use client';
 
-import { useState } from 'react';
-import { motion } from 'framer-motion';
+import { useRef, useState } from 'react';
+import { motion, PanInfo } from 'framer-motion';
+
+interface DifficultyScaleProps {
+  value?: number;
+  onChange: (level: number) => void;
+}
 
 const difficultyLevels = [
   { value: 1, label: 'Intro', desc: 'Fundamental concepts' },
@@ -12,15 +17,19 @@ const difficultyLevels = [
   { value: 5, label: 'Expert', desc: 'Cutting-edge topics' },
 ];
 
-export default function DifficultyScale({ value = 3, onChange }) {
+export default function DifficultyScale({ value = 3, onChange }: DifficultyScaleProps) {
   const [isDragging, setIsDragging] = useState(false);
+  const trackRef = useRef<HTMLDivElement | null>(null);
 
-  const handleClick = (level) => {
+  const handleClick = (level: number) => {
     onChange(level);
   };
 
-  const handleDrag = (event, info) => {
-    const sliderRect = event.currentTarget.getBoundingClientRect();
+  const handleDrag = (event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
+    const target = event.currentTarget as EventTarget | null;
+    if (!(target instanceof HTMLElement)) return;
+
+    const sliderRect = target.getBoundingClientRect();
     const percentage = (info.point.x - sliderRect.left) / sliderRect.width;
     const newValue = Math.min(5, Math.max(1, Math.round(percentage * 5)));
     onChange(newValue);
@@ -29,7 +38,7 @@ export default function DifficultyScale({ value = 3, onChange }) {
   return (
     <div className="space-y-8">
       {/* Scale track */}
-      <div className="relative h-2">
+      <div ref={trackRef} className="relative h-2">
         {/* Background track */}
         <div className="absolute inset-0 bg-gray-200" />
         
@@ -56,7 +65,7 @@ export default function DifficultyScale({ value = 3, onChange }) {
           className="absolute top-1/2 w-8 h-8 -mt-4 -ml-4 cursor-pointer z-20"
           style={{ left: `${((value - 1) / 4) * 100}%` }}
           drag="x"
-          dragConstraints={{ left: 0, right: '100%' }}
+          dragConstraints={trackRef}
           dragElastic={0}
           dragMomentum={false}
           onDrag={handleDrag}

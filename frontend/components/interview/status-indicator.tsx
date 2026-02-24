@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
-import { InterviewStatus } from "@/.next/types/Interview";
+import { InterviewStatus } from "@/types/interview";
 import { cn } from "@/lib/utils";
 
 const statusConfig: Record<InterviewStatus, { text: string; color: string }> = {

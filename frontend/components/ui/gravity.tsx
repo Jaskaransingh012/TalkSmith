@@ -189,11 +189,11 @@ const Gravity = forwardRef<GravityRef, GravityProps>(
   ) => {
     const canvas = useRef<HTMLDivElement>(null)
     const engine = useRef(Engine.create())
-    const render = useRef<Render>()
-    const runner = useRef<Runner>()
+    const render = useRef<Render>(null!)
+    const runner = useRef<Runner>(null!)
     const bodiesMap = useRef(new Map<string, PhysicsBody>())
-    const frameId = useRef<number>()
-    const mouseConstraint = useRef<Matter.MouseConstraint>()
+    const frameId = useRef<number | undefined>(undefined)
+    const mouseConstraint = useRef<Matter.MouseConstraint>(null!)
     const mouseDown = useRef(false)
     const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 })
 
@@ -206,6 +206,12 @@ const Gravity = forwardRef<GravityRef, GravityProps>(
         const width = element.offsetWidth
         const height = element.offsetHeight
         const canvasRect = canvas.current!.getBoundingClientRect()
+        const matterBodyOptions = props.matterBodyOptions
+          ? {
+              ...props.matterBodyOptions,
+              chamfer: props.matterBodyOptions.chamfer ?? undefined,
+            }
+          : undefined
 
         const angle = (props.angle || 0) * (Math.PI / 180)
 
@@ -216,7 +222,7 @@ const Gravity = forwardRef<GravityRef, GravityProps>(
         if (props.bodyType === "circle") {
           const radius = Math.max(width, height) / 2
           body = Bodies.circle(x, y, radius, {
-            ...props.matterBodyOptions,
+            ...matterBodyOptions,
             angle: angle,
             render: {
               fillStyle: debug ? "#888888" : "#00000000",
@@ -235,7 +241,7 @@ const Gravity = forwardRef<GravityRef, GravityProps>(
           })
 
           body = Bodies.fromVertices(x, y, vertexSets, {
-            ...props.matterBodyOptions,
+            ...matterBodyOptions,
             angle: angle,
             render: {
               fillStyle: debug ? "#888888" : "#00000000",
@@ -245,7 +251,7 @@ const Gravity = forwardRef<GravityRef, GravityProps>(
           })
         } else {
           body = Bodies.rectangle(x, y, width, height, {
-            ...props.matterBodyOptions,
+            ...matterBodyOptions,
             angle: angle,
             render: {
               fillStyle: debug ? "#888888" : "#00000000",

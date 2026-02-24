@@ -7,7 +7,7 @@ import { Providers } from "./(components)/ThemeProvider";
 import { Navbar } from "@/components/Navbar";
 import React from "react";
 import RouteLoader from "@/components/RouteLoader";
-import { ClerkProvider, useUser } from '@clerk/nextjs'
+import { ClerkProvider } from '@clerk/nextjs'
 import UserProvider from "../context/UserProvider";
 
 const geistSans = Geist({
@@ -42,33 +42,40 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const clerkPublishableKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
+
+  const appContent = (
+    <ThemeProvider>
+      <UserProvider>
+        <RouteLoader />
+        <div className="w-full flex justify-center py-5 ">
+          <Navbar
+            logoSrc={'/favicon.ico'}
+            logoAlt={"Logo"}
+            navItems={navItems}
+            chainEnabled={true}
+          />
+        </div>
+        <Providers>
+          {children}
+        </Providers>
+      </UserProvider>
+    </ThemeProvider>
+  );
+
   return (
-    <ClerkProvider>
-      <ThemeProvider>
-        <UserProvider >
-
-          <html lang="en">
-            <body
-              className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-            >
-              <RouteLoader />
-              <div className="w-full flex justify-center py-5 ">
-                <Navbar
-                  logoSrc={'/favicon.ico'}
-                  logoAlt={"Logo"}
-                  navItems={navItems}
-                  chainEnabled={true}
-                />
-              </div>
-              <Providers>
-                {children}
-              </Providers>
-
-
-            </body>
-          </html>
-        </UserProvider>
-      </ThemeProvider>
-    </ClerkProvider>
+    <html lang="en" suppressHydrationWarning>
+      <body
+        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+      >
+        {clerkPublishableKey ? (
+          <ClerkProvider publishableKey={clerkPublishableKey}>
+            {appContent}
+          </ClerkProvider>
+        ) : (
+          appContent
+        )}
+      </body>
+    </html>
   );
 }
