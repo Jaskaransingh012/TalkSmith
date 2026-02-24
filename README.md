@@ -1,15 +1,15 @@
-# Mockr 🎤🤖  
+# TalkSmith 🎤🤖  
 **Enterprise-Grade AI-Powered Interview Evaluation Platform**
 
-Mockr is an intelligent interview analysis system that evaluates **spoken interview answers** through deterministic grading, behavioral analysis, skill aggregation, and adaptive difficulty progression. It combines **speech-to-text, delivery metrics, semantic relevance, content quality assessment, and role-based readiness evaluation** to produce a comprehensive interview score (0–100) with actionable feedback and skill trend analysis.
+TalkSmith is an intelligent interview analysis system that evaluates **spoken interview answers** through deterministic grading, behavioral analysis, skill aggregation, and adaptive difficulty progression. It combines **speech-to-text, delivery metrics, semantic relevance, content quality assessment, and role-based readiness evaluation** to produce a comprehensive interview score (0–100) with actionable feedback and skill trend analysis.
 
-Beyond basic speech transcription, Mockr analyzes **how candidates speak**, **what they say**, **their skill coverage**, and **their interview readiness** — replicating how enterprise interviewers assess candidates at scale.
+Beyond basic speech transcription, TalkSmith analyzes **how candidates speak**, **what they say**, **their skill coverage**, and **their interview readiness** — replicating how enterprise interviewers assess candidates at scale.
 
 ---
 
 ## 🎯 Platform Overview
 
-**Mockr** is organized into three implementation phases:
+**TalkSmith** is organized into three implementation phases:
 
 1. **Phase 1: Core Evaluation** — Speech analysis + answer grading + STAR method detection ✅
 2. **Phase 2: Product Intelligence** — Skill catalog, role thresholds, readiness engine, trend analysis, confidence refinement ✅
@@ -138,7 +138,7 @@ Role-aware interview readiness with:
 ## 🏗️ Architecture & Directory Structure
 
 ```
-Mockr/
+TalkSmith/
 ├── server/                              # Express.js backend (production)
 │   ├── src/
 │   │   ├── server.js                   # Node.js entry point
@@ -288,7 +288,7 @@ npm start
 ```env
 PORT=8080
 NODE_ENV=production
-MONGODB_URI=mongodb://localhost:27017/mockr
+MONGODB_URI=mongodb://localhost:27017/talksmith
 JWT_SECRET=your_secret_key_here
 JWT_EXPIRES_IN=7d
 ELEVENLABS_API_KEY=your_key
@@ -301,8 +301,8 @@ ENABLE_READINESS_EVAL=true
 ### Docker
 
 ```bash
-docker build -t mockr-server .
-docker run -p 8080:8080 --env-file .env mockr-server
+docker build -t talksmith-server .
+docker run -p 8080:8080 --env-file .env talksmith-server
 ```
 
 ---
@@ -355,9 +355,9 @@ MIT License — See [LICENSE](./LICENSE) file for details.
 
 ## 🔗 Links
 
-- **GitHub:** https://github.com/Jaskaransingh012/Mockr
-- **Issues:** [GitHub Issues](https://github.com/Jaskaransingh012/Mockr/issues)
-- **PRs:** [GitHub PRs](https://github.com/Jaskaransingh012/Mockr/pulls)
+- **GitHub:** https://github.com/Jaskaransingh012/TalkSmith
+- **Issues:** [GitHub Issues](https://github.com/Jaskaransingh012/TalkSmith/issues)
+- **PRs:** [GitHub PRs](https://github.com/Jaskaransingh012/TalkSmith/pulls)
 
 ---
 
