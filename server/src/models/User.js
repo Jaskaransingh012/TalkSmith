@@ -3,54 +3,14 @@ const bcrypt = require("bcrypt");
 
 const userSchema = new mongoose.Schema(
   {
-    name: {
-      type: String,
-      required: true,
-    },
-    email: {
+    clerkId: {
       type: String,
       required: true,
       unique: true,
-      lowercase: true,
-      trim: true,
     },
-    password: {
-      type: String,
-      required: true,
-      select: false,
-    },
-    role: {
-      type: String,
-      enum: ["intern", "junior", "mid"],
-      default: "junior",
-    },
-    prepLevel: {
-      type: String,
-      enum: ["beginner", "intermediate", "advanced"],
-      default: "beginner",
-    },
-    credits: {
-      type: Number,
-      default: 100,
-    },
-    performanceHistory: [
-      {
-        averageScore: Number,
-        readiness: String,
-        createdAt: {
-          type: Date,
-          default: Date.now
-        }
-      }
-    ]
-  },
-  { timestamps: true }
+    email: String,
+    name: String
+  }
 );
-
-userSchema.pre("save", async function(next) {
-  if (!this.isModified("password")) return next();
-  this.password = await bcrypt.hash(this.password, 12);
-  next();
-});
 
 module.exports = mongoose.model("User", userSchema);
