@@ -1,39 +1,19 @@
-const jwt = require("jsonwebtoken");
-const { JWT_SECRET, COOKIE_NAME } = require("../config/jwtConfig");
+const { verifyToken } = require("@clerk/backend");
 
-function getTokenFromRequest(req) {
-  const cookieToken = req.cookies?.[COOKIE_NAME];
-  if (cookieToken) return cookieToken;
 
-  const authHeader = req.headers.authorization || "";
-  if (authHeader.startsWith("Bearer ")) {
-    return authHeader.slice(7);
-  }
+export const requireAuth = async(req, res, next) => {
+  try{
+    const header = req.headers.authorization;
+    if (!header) return res.status(401).json({ message: "No token" });
+    const token = header.split(" ")[1];
+    
+    const payload = await verifyToken(token, {
+      secretKey: process.env.CLERK_SECRET_KEY,
+    });
 
-  return null;
-}
-
-function protect(req, res, next) {
-  if (!JWT_SECRET) {
-    return res.status(500).json({ message: "JWT auth is not configured" });
-  }
-
-  const token = getTokenFromRequest(req);
-
-  if (!token) {
-    return res.status(401).json({ message: "Not authenticated" });
-  }
-
-  try {
-    const decoded = jwt.verify(token, JWT_SECRET);
-    req.user = {
-      id: decoded.id,
-      role: decoded.role
-    };
-    return next();
-  } catch (err) {
+    req.user = payload;
+    next();
+  }catch{
     return res.status(401).json({ message: "Invalid token" });
   }
 }
-
-module.exports = { protect };
