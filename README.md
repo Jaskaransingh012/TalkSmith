@@ -194,8 +194,34 @@ TalkSmith/
 │   ├── package.json
 │   └── .env
 │
-├── frontend/                            # Next.js frontend
-├── client/                              # React + Vite frontend
+├── frontend/                            # Next.js frontend (App Router)
+│   ├── app/
+│   │   ├── (components)/               # App-level providers/layout helpers
+│   │   ├── (pages)/                    # Route groups and page compositions
+│   │   ├── api/                        # Next.js route handlers (frontend-facing)
+│   │   ├── globals.css                 # Global styles
+│   │   ├── layout.tsx                  # Root layout (providers, navbar, route loader)
+│   │   └── page.tsx                    # Landing page
+│   │
+│   ├── components/
+│   │   ├── interview/                  # Interview UI (AI panel, question panel, utility bar)
+│   │   ├── profile/                    # Profile page components
+│   │   ├── ui/                         # Reusable primitives/effects (gravity, visuals)
+│   │   ├── lightswind/                 # Timeline/visual presentation components
+│   │   ├── css/                        # Component-scoped style assets
+│   │   ├── Navbar.tsx                  # Top navigation + auth controls
+│   │   ├── RouteLoader.tsx             # Route transition loader
+│   │   └── CreativeLabSection.tsx      # Interactive physics-driven showcase section
+│   │
+│   ├── context/                        # React context providers/state containers
+│   ├── hooks/                          # Custom hooks (profile, mobile, toast)
+│   ├── types/                          # Shared frontend type contracts
+│   ├── config/                         # Frontend runtime config (db, constants)
+│   ├── lib/                            # Utilities/helpers
+│   ├── public/                         # Static assets
+│   ├── middleware.ts                   # Next middleware/proxy entry
+│   ├── package.json                    # Frontend dependencies/scripts
+│   └── README.md                       # Frontend setup and troubleshooting guide
 └── README.md                            # This file
 ```
 
@@ -276,11 +302,19 @@ Per-skill aggregation → Role-specific gates → Status (READY/NEEDS_WORK/NOT_R
 ### Local Setup
 
 ```bash
+# Backend
 cd server
 npm install
 cp .env.example .env
 # Edit .env with credentials
 npm start
+```
+
+```bash
+# Frontend
+cd frontend
+npm install
+npm run dev
 ```
 
 ### Environment Variables
@@ -310,6 +344,7 @@ docker run -p 8080:8080 --env-file .env talksmith-server
 ## 📚 Documentation
 
 - [Backend Workflow](./server/docs/backend-workflow.md) — Complete API & architecture
+- [Frontend Guide](./frontend/README.md) — Frontend setup, environment behavior, and runtime troubleshooting
 - [Evaluation Roadmap](./server/docs/evaluation-roadmap.md) — Feature status
 - [API Reference](./server/docs/API-reference.md) — Detailed specs
 - [Deployment Guide](./server/docs/DEPLOYMENT.md) — Docker & cloud
@@ -361,5 +396,5 @@ MIT License — See [LICENSE](./LICENSE) file for details.
 
 ---
 
-**Last Updated:** February 23, 2026 | **Status:** ✅ Production Ready 🚀
+**Last Updated:** February 24, 2026 | **Status:** ✅ Production Ready 🚀
 
