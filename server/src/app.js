@@ -4,6 +4,24 @@ const cookieParser = require("cookie-parser");
 const mongoose = require("mongoose");
 const app = express();
 
+// Serverless-safe DB connection: cache the promise so it only connects once
+// across warm invocations, and every request waits for the connection.
+let _dbPromise = null;
+app.use(async (req, res, next) => {
+  if (mongoose.connection.readyState === 1) return next();
+  try {
+    if (!_dbPromise) {
+      _dbPromise = mongoose.connect(process.env.MONGO_URI);
+    }
+    await _dbPromise;
+    next();
+  } catch (e) {
+    _dbPromise = null; // reset so next request retries
+    console.error("DB connection error:", e.message);
+    return res.status(503).json({ status: "error", db: "disconnected" });
+  }
+});
+
 app.use(helmet());
 app.use(cookieParser());
 app.use(express.json({ limit: "1mb" }));
