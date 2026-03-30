@@ -7,6 +7,13 @@ import FormSection from './(components)/FormSection';
 
 
 import DifficultyScale from './(components)/DifficultyScale';
+import axios from 'axios';
+import { useParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
+import { set } from 'mongoose';
+
+
+
 
 export default function Home() {
   // State management
@@ -18,19 +25,41 @@ export default function Home() {
   const [context, setContext] = useState('');
   const [isInitializing, setIsInitializing] = useState(false);
 
-  const handleInitialize = () => {
-    setIsInitializing(true);
-    // Simulate API call
-    setTimeout(() => {
-      alert('Interview configuration initialized successfully!');
+  const router = useRouter();
+
+  const interviewTitle = useParams().interviewType;
+
+
+  const handleInitialize = async () => {
+    try {
+      setIsInitializing(true);
+      // Simulate API call
+      const interviewConfig = await axios.post('http://localhost:8080/api/interview/generate-interview', {
+        skills: primarySkill,
+        difficulty: difficulty,
+        title: interviewTitle,
+      })
+      const data = interviewConfig.data;
+      if (data.success) {
+        const id = data.interview._id;
+        router.push(`/interview/${interviewTitle}/${id}`);
+        return;
+      }
+      alert("failed to generate interview");
+
+    } catch (error) {
+      console.error(error);
+    alert("Error occurred");
+    }finally{
       setIsInitializing(false);
-    }, 1500);
+    }
+
   };
 
   return (
     <main className="min-h-screen bg-white p-4 md:p-8">
       <div className="relative max-w-4xl mx-auto">
-        
+
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: -20 }}
@@ -69,7 +98,7 @@ export default function Home() {
 
 
           {/* Experience Level */}
-          
+
 
           {/* Interview Focus */}
           {/* Difficulty Calibration */}
@@ -109,9 +138,8 @@ export default function Home() {
             <motion.button
               onClick={handleInitialize}
               disabled={isInitializing}
-              className={`relative px-12 py-4 font-mono text-sm font-medium border-2 border-graphite ${
-                isInitializing ? 'opacity-75' : ''
-              }`}
+              className={`relative px-12 py-4 font-mono text-sm font-medium border-2 border-graphite ${isInitializing ? 'opacity-75' : ''
+                }`}
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               animate={isInitializing ? {
@@ -131,11 +159,11 @@ export default function Home() {
                   ease: "linear"
                 } : {}}
               />
-              
+
               <span className="relative">
                 {isInitializing ? 'Initializing...' : 'Initialize Interview'}
               </span>
-              
+
               {/* Loading indicator */}
               {isInitializing && (
                 <motion.div

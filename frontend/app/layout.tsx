@@ -8,7 +8,7 @@ import { Navbar } from "@/components/Navbar";
 import React from "react";
 import RouteLoader from "@/components/RouteLoader";
 import { ClerkProvider } from '@clerk/nextjs'
-import UserProvider from "../context/UserProvider";
+import UserSyncProvider from "./providers/UseSyncProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -42,11 +42,9 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const clerkPublishableKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
 
   const appContent = (
     <ThemeProvider>
-      <UserProvider>
         <RouteLoader />
         <div className="w-full flex justify-center py-5 ">
           <Navbar
@@ -59,7 +57,6 @@ export default function RootLayout({
         <Providers>
           {children}
         </Providers>
-      </UserProvider>
     </ThemeProvider>
   );
 
@@ -68,13 +65,13 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        {clerkPublishableKey ? (
-          <ClerkProvider publishableKey={clerkPublishableKey}>
-            {appContent}
+          <ClerkProvider>
+            <UserSyncProvider>
+              {appContent}
+            </UserSyncProvider>
           </ClerkProvider>
-        ) : (
-          appContent
-        )}
+           
+
       </body>
     </html>
   );

@@ -12,11 +12,15 @@ export interface FeedbackMetrics {
 }
 
 export interface Question {
-  id: string;
-  type: "conceptual" | "coding" | "behavioral";
-  text: string;
-  language?: string;
-  starterCode?: string;
+  questionId: string | null;
+  questionText: string;
+  type: 'coding' | 'conceptual' | 'behavioral';
+  difficulty: 'easy' | 'medium' | 'hard';
+  userAnswer: string;
+  feedback: string;
+  score: number | null;
+  answeredAt: string | null;
+  _id: string;
 }
 
 export interface InterviewState {
@@ -27,4 +31,19 @@ export interface InterviewState {
   metrics: FeedbackMetrics;
   progress: number;
   totalQuestions: number;
+}
+
+
+export interface Interview {
+  _id: string;
+  user: string;
+  title: string;
+  difficulty: string;
+  status: string;
+  questions: Question[];
+  overallFeedback: string;
+  currentQuestionIndex: number;
+  overallScore: number | null;
+  createdAt: string;
+  __v: number;
 }
