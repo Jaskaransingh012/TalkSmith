@@ -23,6 +23,7 @@ const { Server }      = require('socket.io');
 const mongoose        = require('mongoose');
 const cors            = require('cors');
 const helmet          = require('helmet');
+const cookieParser    = require('cookie-parser');
 
 const env             = require('./config/env');                     // Zod-validated
 const InterviewGateway = require('./websocket/interview.gateway');
@@ -48,6 +49,7 @@ const io = new Server(server, {
 // ── Middleware ───────────────────────────────────────────────────────────────
 app.use(cors({ origin: process.env.CORS_ORIGIN || '*' }));
 app.use(helmet());
+app.use(cookieParser());
 app.use(express.json({ limit: '1mb' }));
 
 // ── REST Routes ──────────────────────────────────────────────────────────────

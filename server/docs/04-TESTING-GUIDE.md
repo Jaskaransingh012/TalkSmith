@@ -8,8 +8,9 @@
 
 - **Backend URL:** `http://localhost:4000`
 - **Postman Collection:** See attachments or import from repo
-- **Testing Time:** ~5 minutes for full suite
-- **Success Rate Target:** 100% (all 9 tests pass)
+- **Backend Core Test Time:** ~1 minute
+- **Realtime Test Time:** ~1 minute
+- **Success Rate Target:** 100% (all checks pass)
 
 ---
 
@@ -24,6 +25,44 @@ npm start
 # Expected:
 # ✅ MongoDB connected to mongodb://localhost:27017/talksmith
 # 🚀 TalkSmith backend running on port 4000
+```
+
+---
+
+## ✅ Fast Verification (Recommended)
+
+Run these from `server/`:
+
+```bash
+node verify-backend.js
+node verify-realtime.js
+```
+
+Expected:
+- `verify-backend.js`: 5/5 core checks passed
+- `verify-realtime.js`: join auth, ordering, reconnect, and latency checks passed
+
+---
+
+## Realtime Backend Verification
+
+`verify-realtime.js` validates the production-critical realtime path:
+
+1. WebSocket join auth with JWT
+2. Session ownership on join
+3. Event ordering around evaluation cycle
+4. Reconnect and session resume behavior
+5. Answer-to-evaluation latency payload
+
+Sample success output:
+
+```text
+Realtime verification starting...
+Session created: <sessionId>
+Join auth passed
+Latency (answer -> evaluation): <n> ms
+Reconnect behavior passed
+Realtime verification passed
 ```
 
 ---
@@ -54,6 +93,8 @@ Run these in order. Each test auto-saves variables for the next.
 | 9️⃣ | **Get Report** | 200, final score + readiness | < 2s |
 
 **Total Time:** ~15 seconds
+
+Note: Postman validates REST behavior. Use `verify-realtime.js` for WebSocket behavior.
 
 ---
 

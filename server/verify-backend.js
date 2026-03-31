@@ -7,7 +7,7 @@ const http = require('http');
 
 const tests = [];
 
-function makeRequest(method, path, body = null) {
+function makeRequest(method, path, body = null, headers = {}) {
   return new Promise((resolve, reject) => {
     const options = {
       hostname: 'localhost',
@@ -15,7 +15,8 @@ function makeRequest(method, path, body = null) {
       path: path,
       method: method,
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        ...headers,
       }
     };
 
@@ -26,12 +27,14 @@ function makeRequest(method, path, body = null) {
         try {
           resolve({
             status: res.statusCode,
-            body: JSON.parse(data)
+            body: JSON.parse(data),
+            headers: res.headers,
           });
         } catch (e) {
           resolve({
             status: res.statusCode,
-            body: data
+            body: data,
+            headers: res.headers,
           });
         }
       });
@@ -101,7 +104,16 @@ async function runTests() {
     if (loginRes.status === 200 && loginRes.body.user && loginRes.body.user.id) {
       console.log('✅ PASSED - User logged in');
       console.log(`   Returned user: ${loginRes.body.user.name}`);
-      tests.push(true);
+      const cookieHeader = Array.isArray(loginRes.headers['set-cookie']) ? loginRes.headers['set-cookie'][0] : '';
+      const cookieMatch = cookieHeader.match(/ai_interview_token=([^;]+)/);
+      global.testToken = cookieMatch ? cookieMatch[1] : null;
+      if (!global.testToken) {
+        console.log('❌ FAILED - Could not extract auth token from login response');
+        tests.push(false);
+      } else {
+        console.log('   Auth token: extracted');
+        tests.push(true);
+      }
     } else {
       console.log('❌ FAILED - Invalid response:', loginRes.body);
       tests.push(false);
@@ -117,6 +129,8 @@ async function runTests() {
     const sessionRes = await makeRequest('POST', '/api/sessions', {
       userId: global.testUserId,
       role: 'junior'
+    }, {
+      Authorization: `Bearer ${global.testToken}`,
     });
     
     if (sessionRes.status === 201 && sessionRes.body.sessionId) {
@@ -137,13 +151,16 @@ async function runTests() {
   // Test 5: Get Session Data
   try {
     console.log('\n[5/5] Retrieve Session Data...');
-    const getSessionRes = await makeRequest('GET', `/api/sessions/${global.testSessionId}`);
+    const getSessionRes = await makeRequest('GET', `/api/sessions/${global.testSessionId}`, null, {
+      Authorization: `Bearer ${global.testToken}`,
+    });
     
     if (getSessionRes.status === 200 && getSessionRes.body._id) {
       console.log('✅ PASSED - Session data retrieved');
       console.log(`   Session state: ${getSessionRes.body.state}`);
       console.log(`   User ID: ${getSessionRes.body.userId}`);
-      console.log(`   Started at: ${new Date(getSessionRes.body.startedAt).toLocaleString()}`);
+      const startedAt = getSessionRes.body.startedAt || getSessionRes.body.createdAt;
+      console.log(`   Started at: ${startedAt ? new Date(startedAt).toLocaleString() : 'N/A'}`);
       tests.push(true);
     } else {
       console.log('❌ FAILED - Invalid response:', getSessionRes.body);

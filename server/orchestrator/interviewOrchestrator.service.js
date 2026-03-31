@@ -103,7 +103,12 @@ class InterviewOrchestrator {
     const session = await Session.findById(sessionId);
     if (!session) throw new Error(`Session not found: ${sessionId}`);
 
-    await this._transition(session, STATES.ASKING_QUESTION);
+    // First question starts from SESSION_CREATED.
+    // Follow-up path enters here from GENERATING_FOLLOWUP and should move to
+    // SYNTHESIZING_TTS directly per FSM.
+    if (session.state === STATES.SESSION_CREATED) {
+      await this._transition(session, STATES.ASKING_QUESTION);
+    }
 
     // Follow-up takes priority; otherwise advance through foundation pool
     const question = followUpQuestion || questionEngine.getNextFoundationQuestion(session);
@@ -165,6 +170,7 @@ class InterviewOrchestrator {
    * Runs evaluation + follow-up generation IN PARALLEL (Rule 5).
    */
   async handleAnswer(sessionId, finalTranscript) {
+    const answerStart = Date.now();
     const session = await Session.findById(sessionId);
     if (!session)                throw new Error(`Session not found: ${sessionId}`);
     if (!session.currentQuestion) throw new Error('No active question on session');
@@ -183,7 +189,14 @@ class InterviewOrchestrator {
       isFinal: true,
     });
 
+    // Final transcript may arrive directly from LISTENING (REST fallback)
+    // or after prior partial updates from streaming STT.
+    if (session.state === STATES.LISTENING) {
+      await this._transition(session, STATES.TRANSCRIBING_PARTIAL);
+    }
+
     await this._transition(session, STATES.EVALUATING);
+    const evaluationStart = Date.now();
 
     // ── PARALLEL PIPELINE (Rule 5) ────────────────────────────────────────────
     const [evaluation, followUp] = await Promise.all([
@@ -203,7 +216,25 @@ class InterviewOrchestrator {
     if (evaluation) {
       session.evaluations.push(evaluation);
       await session.save();
-      wsGateway?.emitToSession(sessionId, 'evaluation_result', evaluation);
+      const evaluationLatencyMs = Date.now() - evaluationStart;
+      const endToEndLatencyMs = Date.now() - answerStart;
+
+      wsGateway?.emitToSession(sessionId, 'evaluation_result', {
+        ...evaluation,
+        latency: {
+          evaluationMs: evaluationLatencyMs,
+          endToEndMs: endToEndLatencyMs,
+          targetMs: 3000,
+          withinTarget: endToEndLatencyMs <= 3000,
+        },
+      });
+
+      wsGateway?.emitToSession(sessionId, 'latency_metric', {
+        stage: 'answer_to_evaluation',
+        evaluationMs: evaluationLatencyMs,
+        endToEndMs: endToEndLatencyMs,
+        targetMs: 3000,
+      });
     }
 
     const shouldFinalize =

@@ -12,6 +12,9 @@
 
 const orchestrator = require('../orchestrator/interviewOrchestrator.service');
 const sttProvider  = require('../providers/stt/sttProvider');
+const Session      = require('../models/Session.model');
+const jwt          = require('jsonwebtoken');
+const { JWT_SECRET } = require('../config/jwtConfig');
 const logger       = require('../utils/logger');
 
 class InterviewGateway {
@@ -20,7 +23,7 @@ class InterviewGateway {
    */
   constructor(io) {
     this.io             = io;
-    this.activeSessions = new Map(); // sessionId → { socket, sttStream }
+    this.activeSessions = new Map(); // sessionId → { socket, sttStream, userId, seq, reconnectTimer }
     orchestrator.setGateway(this);
     this._registerEvents();
   }
@@ -38,10 +41,15 @@ class InterviewGateway {
 
       socket.on('disconnect', () => {
         logger.info(`[WS] Client disconnected: ${socket.id}`);
-        // Clean up any open STT stream associated with this socket
+        // Close active stream and keep a short reconnect window for session resume.
         for (const [sessionId, entry] of this.activeSessions.entries()) {
           if (entry.socket.id === socket.id) {
             this._closeSTTStream(sessionId);
+            if (entry.reconnectTimer) clearTimeout(entry.reconnectTimer);
+            entry.reconnectTimer = setTimeout(() => {
+              this.activeSessions.delete(sessionId);
+              logger.info(`[WS] Reconnect window expired for session ${sessionId}`);
+            }, 30_000);
           }
         }
       });
@@ -50,13 +58,58 @@ class InterviewGateway {
 
   // ── Event Handlers ───────────────────────────────────────────────────────────
 
+  _extractToken(socket, tokenFromPayload) {
+    if (tokenFromPayload) return tokenFromPayload;
+    if (socket.handshake?.auth?.token) return socket.handshake.auth.token;
+    const header = socket.handshake?.headers?.authorization || '';
+    if (header.startsWith('Bearer ')) return header.slice(7);
+    return null;
+  }
+
   async _onJoin(socket, { sessionId, token } = {}) {
     try {
       if (!sessionId) throw new Error('sessionId is required');
-      // TODO: validate JWT token before joining
+
+      const authToken = this._extractToken(socket, token);
+      if (!authToken) throw new Error('token is required');
+      if (!JWT_SECRET) throw new Error('JWT is not configured');
+
+      const decoded = jwt.verify(authToken, JWT_SECRET);
+      const userId = String(decoded.id || '');
+      if (!userId) throw new Error('invalid token payload');
+
+      const session = await Session.findById(sessionId);
+      if (!session) throw new Error('session not found');
+      if (String(session.userId) !== userId) throw new Error('forbidden: session ownership mismatch');
+
+      const existing = this.activeSessions.get(sessionId);
+      if (existing?.reconnectTimer) clearTimeout(existing.reconnectTimer);
+
       socket.join(sessionId);
-      this.activeSessions.set(sessionId, { socket, sttStream: null });
-      socket.emit('session_joined', { sessionId, state: 'LISTENING' });
+      this.activeSessions.set(sessionId, {
+        socket,
+        sttStream: null,
+        userId,
+        seq: existing?.seq || 0,
+        reconnectTimer: null,
+      });
+
+      socket.data.userId = userId;
+      socket.data.sessionId = sessionId;
+
+      const resume = Boolean(existing);
+      socket.emit('session_joined', {
+        sessionId,
+        state: session.state,
+        resumed: resume,
+      });
+      if (resume) {
+        socket.emit('session_resumed', {
+          sessionId,
+          state: session.state,
+          currentQuestion: session.currentQuestion || null,
+        });
+      }
       logger.info(`[WS] Socket ${socket.id} joined session ${sessionId}`);
     } catch (err) {
       socket.emit('error', { code: 'JOIN_FAILED', message: err.message });
@@ -68,6 +121,7 @@ class InterviewGateway {
       if (!sessionId || !chunk) return;
       const entry = this.activeSessions.get(sessionId);
       if (!entry) return;
+      if (entry.socket.id !== socket.id) return;
 
       // Lazily initialize the STT streaming connection per-session
       if (!entry.sttStream) {
@@ -142,7 +196,17 @@ class InterviewGateway {
    * @param {object} data
    */
   emitToSession(sessionId, event, data) {
-    this.io.to(sessionId).emit(event, data);
+    const entry = this.activeSessions.get(sessionId);
+    const seq = (entry?.seq || 0) + 1;
+    if (entry) entry.seq = seq;
+
+    this.io.to(sessionId).emit(event, {
+      ...data,
+      _meta: {
+        seq,
+        timestamp: new Date().toISOString(),
+      },
+    });
   }
 }
 

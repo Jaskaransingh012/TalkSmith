@@ -7,7 +7,7 @@ class FollowUpGenerator {
   }
 }
 
-module.exports = new FollowUpGenerator();
+const followUpGenerator = new FollowUpGenerator();
 
 // ── Legacy rule-based follow-up (kept for the legacy REST pipeline) ───────────
 /**
@@ -72,4 +72,5 @@ function generateFollowUpQuestion({
   };
 }
 
-module.exports = { generateFollowUpQuestion };
+module.exports = followUpGenerator;
+module.exports.generateFollowUpQuestion = generateFollowUpQuestion;

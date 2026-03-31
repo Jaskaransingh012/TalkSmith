@@ -97,6 +97,7 @@ Complete documentation in `/server/docs/`:
 | [04-TESTING-GUIDE.md](server/docs/04-TESTING-GUIDE.md) | Testing procedures |
 | [05-DEPLOYMENT.md](server/docs/05-DEPLOYMENT.md) | Production deployment |
 | [06-TROUBLESHOOTING.md](server/docs/06-TROUBLESHOOTING.md) | Common issues & fixes |
+| [07-FRONTEND-PAGES-PLAN.md](server/docs/07-FRONTEND-PAGES-PLAN.md) | Required frontend pages for Zoom-like UX |
 
 **Start here**: [01-ARCHITECTURE.md](server/docs/01-ARCHITECTURE.md)
 
@@ -141,6 +142,9 @@ server/
 # Quick verification
 cd server
 node verify-backend.js
+
+# Realtime verification (WebSocket auth, ordering, reconnect, latency)
+node verify-realtime.js
 
 # Expected output: 🎉 ALL TESTS PASSED - Backend is fully functional!
 
@@ -332,6 +336,7 @@ See [05-DEPLOYMENT.md](server/docs/05-DEPLOYMENT.md) for details.
 # Check PORT not in use
 # Check environment variables
 node verify-backend.js  # Run tests
+node verify-realtime.js # Run realtime checks
 ```
 
 ### Tests failing?
