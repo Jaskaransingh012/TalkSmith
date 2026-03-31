@@ -1,4 +1,4 @@
-const InterviewSession = require("../src/models/InterviewSession");
+const InterviewSession = require("../models/InterviewSession.model.js");
 const mongoose = require("mongoose");
 
 async function enforceSessionOwnership(req, res, next) {

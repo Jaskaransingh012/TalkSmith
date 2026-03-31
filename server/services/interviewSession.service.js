@@ -1,6 +1,6 @@
 console.log("🔥 interviewSession.service.js LOADED");
 
-const InterviewSession = require("../src/models/InterviewSession");
+const InterviewSession = require("../models/InterviewSession.model.js");
 const { generateInterviewBlueprint } = require("./interviewBlueprint.service");
 
 async function createInterviewSession(config) {
