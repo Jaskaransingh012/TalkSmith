@@ -1,4 +1,4 @@
-const User = require("../src/models/User");
+const User = require("../models/User.model.js");
 const { sanitizeUser, sanitizeUsers } = require("../utils/sanitizeUser");
 
 class UserController {

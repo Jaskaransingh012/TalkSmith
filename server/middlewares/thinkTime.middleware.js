@@ -1,5 +1,5 @@
 const mongoose = require("mongoose");
-const InterviewSession = require("../src/models/InterviewSession");
+const InterviewSession = require("../models/InterviewSession.model.js");
 
 const MIN_THINK_TIME_MS = 3000; // Minimum think time of 3 seconds
 

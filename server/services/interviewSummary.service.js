@@ -1,5 +1,5 @@
-const InterviewSession = require("../src/models/InterviewSession");
-const User = require("../src/models/User");
+const InterviewSession = require("../models/InterviewSession.model.js");
+const User = require("../models/User.model.js");
 const { aggregateSkills } = require("./skillAggregator");
 const { calculateReadiness } = require("./readinessEngine");
 const { analyzeTrend } = require("./trendAnalyzer");

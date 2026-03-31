@@ -1,4 +1,4 @@
-const roleThresholds = require("../src/config/roleThresholds");
+const roleThresholds = require("../config/roleThresholds");
 
 function calculateReadiness(metrics, role = "junior") {
   const {

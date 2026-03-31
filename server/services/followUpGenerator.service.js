@@ -1,6 +1,17 @@
-console.log("🔥 followUpGenerator.service.js LOADED");
+// ── New LLM-driven follow-up generator (used by InterviewOrchestrator) ──────────
+const questionEngine = require('./questionEngine.service');
 
+class FollowUpGenerator {
+  async generate(currentQuestion, transcript, evaluation) {
+    return questionEngine.generateFollowUp(currentQuestion, transcript, evaluation);
+  }
+}
+
+module.exports = new FollowUpGenerator();
+
+// ── Legacy rule-based follow-up (kept for the legacy REST pipeline) ───────────
 /**
+ * @deprecated Use FollowUpGenerator class above in new orchestrator flow.
  * Generates a follow-up question based on answer analysis
  */
 function generateFollowUpQuestion({

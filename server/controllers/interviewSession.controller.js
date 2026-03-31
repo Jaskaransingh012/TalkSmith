@@ -1,10 +1,10 @@
 const mongoose = require("mongoose");
-const InterviewSession = require("../src/models/InterviewSession");
+const InterviewSession = require("../models/InterviewSession.model.js");
 const QUESTIONS = require("../utils/interviewQuestions");
 const { scoreAnswerWithAI } = require("../services/aiScoring.service");
 const { checkRelevance } = require("../services/hfRelevance.service");
 const { scoreAnswer } = require("../services/hfScoring.service");
-const { validateSkills } = require("../src/utils/skillValidator");
+const { validateSkills } = require("../utils/skillValidator");
 const { adjustDifficulty } = require("../services/difficultyEngine.service");
 const { generateFollowUpQuestion } = require("../services/followUpGenerator.service");
 const { logInterviewEvent } = require("../services/logger.service");

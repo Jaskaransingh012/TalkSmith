@@ -1,6 +1,6 @@
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
-const User = require("../src/models/User");
+const User = require("../models/User.model.js");
 const { JWT_SECRET, JWT_EXPIRES_IN } = require("../config/jwtConfig");
 
 function ensureJwtSecret() {

@@ -9,91 +9,204 @@ Complete documentation of the backend architecture, data flow, grading pipeline,
 ### 1.1 Server Bootstrap
 
 ```
-process.start()
+npm start (node server/index.js)
   ↓
-src/server.js (entry point)
+server/index.js (ONLY entry point)
   - Load .env via dotenv
-  - Load app from src/app.js
+  - Initialize Zod-validated config (server/config/env.js)
+  - Setup Express app + Socket.IO server
   ↓
-src/app.js (Express bootstrap)
-  - Apply middleware (helmet, JSON parser, cookie parser)
-  - Apply safety middleware (URL validation, GET body check, port mismatch warning)
-  - Mount routes (/api/auth, /api/users, /api/interview, /api/interview/session)
-  - Mount health check (/)
-  - Mount 404 handler
-  - Mount centralized error middleware (catches all errors)
+Middleware stack (helmet, CORS, express.json)
   ↓
-src/config/db.js (mongoose.connect)
-  - Connect MongoDB via MONGODB_URI
+REST Routes mounted:
+  - /api/sessions (session lifecycle)
+  - /api/reports (report retrieval)
+  - /health (health check)
   ↓
-Server listening on PORT (default: 8080)
+Socket.IO Gateway initialized (server/websocket/interview.gateway.js)
+  - Handles real-time audio streaming
+  - Orchestrates interview state transitions
+  ↓
+mongoose.connect(MONGO_URI)
+  - Connect to MongoDB
+  ↓
+server.listen(PORT) → TalkSmith running (default: 4000)
 ```
 
 ### 1.2 Request Flow
 
+#### REST API Flow:
 ```
-HTTP Request
+HTTP Request (REST)
   ↓
 routes/* (Express Router)
+  - session.routes.js → controllers/session.controller.js
+  - report.routes.js → controllers/report.controller.js
   ↓
-middlewares/* (validation, auth, rate limit, think-time, ownership)
+controllers/* (input validation)
   ↓
-controllers/* (business logic)
+orchestrator/* (business logic orchestration)
+  - interviewOrchestrator.service.js → state machine coordination
+  - auditEmitter.js → audit trail
+  - stateMachine.js → FSM transitions
   ↓
-services/* (analysis engines, database operations, external APIs)
+services/* (specialized analysis engines)
+  - questionEngine.service.js
+  - evaluationEngine.service.js
+  - followUpGenerator.service.js
+  - reportGenerator.service.js
+  - costLedger.service.js
   ↓
-src/models/* (MongoDB Mongoose schemas)
+providers/* (external API abstraction)
+  - llmProvider.js (OpenAI)
+  - sttProvider.js (Google Cloud Speech / Deepgram)
+  - ttsProvider.js (ElevenLabs / Google Cloud TTS)
+  ↓
+models/* (MongoDB Mongoose schemas)
+  - Session.model.js
+  - User.model.js
+  - InterviewSession.model.js
+  - Question.model.js
+  - AuditLog.model.js
   ↓
 MongoDB (persistence)
   ↓
-Response JSON (sanitized, typed)
+Response JSON (typed, logged)
+```
+
+#### WebSocket Flow (Real-time Audio):
+```
+Socket.IO Connection (WebSocket)
+  ↓
+interview.gateway.js (connection handler)
+  - join_session → authenticate user
+  - audio_chunk → stream to STT provider
+  - answer_complete → orchestrate evaluation
+  - abort_session → cleanup
+  ↓
+orchestrator/* (session state management)
+  ↓
+providers/* (real-time streaming)
+  - sttProvider.transcribeStream() → real-time transcription
+  ↓
+Emit results back to client via Socket.IO
 ```
 
 ---
 
-## 2. Folder & File Responsibilities
+## 2. Folder & File Responsibilities (TalkSmith Architecture)
 
-### 2.1 `src/`
+### 2.1 Core Entry & Bootstrap
 
-| File | Responsibility |
-|------|-----------------|
-| **server.js** | Node.js entry point; loads env, starts Express, binds port |
-| **app.js** | Express app setup; middleware + routes + error handler |
-| **config/db.js** | MongoDB connection via Mongoose |
-| **config/jwtConfig.js** | JWT secret loading + expiry config; fail-fast on missing `JWT_SECRET` |
-| **config/skillCatalog.js** | Skill taxonomy (~20 competencies) + validator |
-| **config/roleThresholds.js** | Role-specific requirements (Intern/Junior/Mid) + readiness gates |
-| **models/User.js** | User schema (name, email, password, role, credits); bcrypt pre-save hook |
-| **models/InterviewSession.js** | Session schema + answers array + difficulty + followUpCount + metadata |
-| **models/Question.js** | Question schema + skill mapping + difficulty enum |
+| File/Folder | Responsibility |
+|---|---|
+| **index.js** | ONLY entry point; initializes Express, Socket.IO, connects MongoDB, mounts routes/gateway |
+| **config/env.js** | Zod-validated environment schema; fail-fast configuration validation |
+| **config/jwtConfig.js** | Proxy to auth-config/jwtConfig; centralized JWT config import |
+| **auth-config/jwtConfig.js** | JWT secret + expiry configuration |
+| **utils/logger.js** | Winston-based structured logging (JSON output) |
 
-### 2.2 `routes/`
+### 2.2 Routes (REST API)
 
 | File | Endpoints | Purpose |
 |------|-----------|---------|
-| **auth.routes.js** | `POST /register`, `POST /login`, `POST /logout` | User authentication flow |
-| **user.routes.js** | `GET /`, `POST /test` | User CRUD (register removed; unified to auth) |
-| **interview.routes.js** | `POST /transcribe` | Audio transcription + analysis (multipart) |
-| **interviewSession.routes.js** | `POST /start`, `GET /:id/question`, `POST /:id/answer`, `GET /:id/summary` | Session lifecycle |
+| **routes/session.routes.js** | `POST /api/sessions`, `GET /api/sessions/:sessionId` | Create session, fetch session |
+| **routes/report.routes.js** | `GET /api/reports/:sessionId` | Retrieve final interview report |
 
-### 2.3 `controllers/`
+### 2.3 Controllers (Request Handlers)
 
 | File | Methods | Purpose |
 |------|---------|---------|
-| **auth.controller.js** | `register`, `login`, `logout` | Auth handlers; token generation + cookie setting |
-| **user.controller.js** | `getUsers`, `createTestUser` | Legacy user CRUD (responses sanitized) |
-| **interview.controller.js** | `transcribeInterview` | Audio → STT → speech metrics + content analysis → aggregated score |
-| **interviewSession.controller.js** | `startInterview`, `fetchCurrentQuestion`, `submitAnswer`, `getInterviewSummary` | Session lifecycle; deterministic grading; readiness evaluation |
+| **controllers/session.controller.js** | `createSession`, `getSession` | Session lifecycle entry point |
+| **controllers/report.controller.js** | `getReport` | Report retrieval (after session completion) |
 
-### 2.4 `middlewares/`
+### 2.4 WebSocket Gateway
+
+| File | Responsibility |
+|------|-----------------|
+| **websocket/interview.gateway.js** | Socket.IO connection handler; audio streaming; orchestrator integration |
+
+### 2.5 Orchestrator (Business Logic Brain)
+
+| File | Responsibility |
+|------|-----------------|
+| **orchestrator/interviewOrchestrator.service.js** | Main orchestrator; coordinates all services; owns session state transitions |
+| **orchestrator/stateMachine.js** | FSM state definitions (WELCOME, QUESTION_ASKED, ANSWER_RECEIVED, etc.) + transitions |
+| **orchestrator/auditEmitter.js** | Emits structured audit events for all state transitions; lazy-loads AuditLog model |
+
+### 2.6 Middlewares
 
 | File | Behavior |
 |------|----------|
-| **auth.middleware.js** | Validates JWT cookie; extracts user ID + role; returns 401 if invalid |
-| **ownership.middleware.js** | Validates session ownership; returns 403 if user is not session owner |
-| **userRateLimit.middleware.js** | Per-user rate limit (10 req/min); returns 429 if exceeded |
-| **rateLimit.middleware.js** | Per-route/per-IP rate limit; returns 429 if exceeded |
-| **thinkTime.middleware.js** | Enforces minimum 3s between question serve (`lastQuestionAt`) and answer submit; returns 429 if too fast |
+| **middlewares/auth.middleware.js** | JWT validation; extracts user ID + role; returns 401 if invalid |
+| **middlewares/ownership.middleware.js** | Validates session ownership; returns 403 if user is not owner |
+| **middlewares/errorHandler.middleware.js** | Centralized error handler (LAST middleware); JSON error responses |
+| **middlewares/rateLimit.middleware.js** | Per-IP rate limiting; returns 429 if exceeded |
+| **middlewares/userRateLimit.middleware.js** | Per-user rate limiting; returns 429 if exceeded |
+| **middlewares/thinkTime.middleware.js** | Enforces minimum think time between question serve and answer submit |
+
+### 2.7 Data Models (MongoDB)
+
+| File | Responsibility |
+|------|-----------------|
+| **models/User.model.js** | User schema (name, email, password hash, role, prepLevel, createdAt) |
+| **models/Session.model.js** | Interview session schema (userId, role, state, questions, transcripts, report, costLedger, TTL) |
+| **models/InterviewSession.model.js** | Extended session data (userId, interviewType, consecutiveNoGradeCount, isFlaggedForAbuse) |
+| **models/Question.model.js** | Question schema (text, skill, difficulty, category) |
+| **models/AuditLog.model.js** | Audit trail (sessionId, userId, fromState, toState, latencyMs, providerUsed, metadata) |
+
+### 2.8 External Providers (LLM/STT/TTS Abstraction)
+
+| Folder | Responsibility |
+|---|---|
+| **providers/llm/** | LLM provider factory + implementations |
+| - llmProvider.js | Abstract provider w/ factory pattern |
+| - openai.provider.js | OpenAI implementation (gpt-4o-mini) |
+| **providers/stt/** | Speech-to-Text provider factory + implementations |
+| - sttProvider.js | Abstract provider w/ factory pattern |
+| - google.provider.js | Google Cloud Speech-to-Text |
+| - deepgram.provider.js | Deepgram alternative implementation |
+| **providers/tts/** | Text-to-Speech provider factory + implementations |
+| - ttsProvider.js | Abstract provider w/ factory pattern |
+| - elevenlabs.provider.js | ElevenLabs implementation |
+| - google.provider.js | Google Cloud Text-to-Speech |
+
+### 2.9 Core Services (Deep Logic)
+
+| File | Key Functions |
+|------|---|
+| **services/questionEngine.service.js** | Select + format questions for interview |
+| **services/evaluationEngine.service.js** | Core evaluation pipeline |
+| **services/followUpGenerator.service.js** | Generate contextual follow-up questions |
+| **services/reportGenerator.service.js** | Aggregate scores + generate final report |
+| **services/costLedger.service.js** | Track API call costs per session |
+| **services/auth.service.js** | User authentication (register, login, token generation) |
+
+### 2.10 Analysis Services
+
+| File | Responsibility |
+|------|---|
+| **services/interviewAnalysis.service.js** | Real-time speech analysis (metrics, quality, confidence) |
+| **services/speechToText.service.js** | Audio transcription via STT provider |
+| **services/answerQuality.service.js** | Content quality analysis |
+| **services/answerFeedback.service.js** | Generate feedback from evaluation |
+| **services/finalInterviewScore.service.js** | Compute weighted final score |
+| (and 10+ more specialized analysis services) | See source for complete list |
+
+### 2.11 Utilities
+
+| File | Responsibility |
+|------|---|
+| **utils/logger.js** | Centralized Winston logger |
+| **utils/skillValidator.js** | Skill validation utilities |
+| **utils/interviewQuestions.js** | Question bank + metadata |
+
+### 2.12 Configuration Files
+
+| File | Responsibility |
+|------|---|
+| **config/roleThresholds.js** | Role-specific readiness requirements |
+| **config/skillCatalog.js** | Skill taxonomy + competency definitions |
 
 ### 2.5 `services/`
 
