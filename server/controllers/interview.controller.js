@@ -20,6 +20,7 @@ const transcribeInterview = async (req, res) => {
       return res.status(400).json({ message: "Interview question required" });
     }
 
+    
     /* 2️⃣ Audio → Text */
     const transcriptData = await transcribeAudio(req.file.path);
     // Standard contract: { transcript, words }. Keep fallback for compatibility.

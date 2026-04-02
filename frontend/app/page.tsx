@@ -11,6 +11,7 @@ import  {ScrollTimeLine}  from "@/components/lightswind/scroll-timeline";
 import { LightRays } from "@/components/ui/light-rays";
 import CreativeLabWrapper from "@/components/CreativeLabWrapper";
 import CreativeLab from "@/components/CreativeLabSection";
+import TalkSmithLanding from "@/components/HomePage";
 // import CreativeLab from "@/components/CreativeLabSection";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -93,39 +94,41 @@ export default function Home() {
 
 
   return (
-    <div style={{
-      background: "#e5e9eb",
-      minHeight: '200vh',
-      padding: '0'
-    }}>
-      <div
+    // <div style={{
+    //   background: "#e5e9eb",
+    //   minHeight: '200vh',
+    //   padding: '0'
+    // }}>
+    //   <div
 
-        ref={childRef}
+    //     ref={childRef}
 
-        className="bg-[#050505] relative">
-        <div className="absolute inset-0 w-full overflow-hidden rounded-xl border">
-          <LightRays />
-        </div>
+    //     className="bg-[#050505] relative">
+    //     <div className="absolute inset-0 w-full overflow-hidden rounded-xl border">
+    //       <LightRays />
+    //     </div>
 
-        <Hero />
-      </div>
+    //     <Hero />
+    //   </div>
 
-      <div className="bg-black w-[90vw] mx-auto rounded-[50px] mt-20">
-        <FeatureDemo />
-      </div>
-
-
-      <div className="bg-black w-[90vw] mx-auto rounded-[50px] mt-20">
-        <ScrollTimeLine />
-      </div>
+    //   <div className="bg-black w-[90vw] mx-auto rounded-[50px] mt-20">
+    //     <FeatureDemo />
+    //   </div>
 
 
-      <div className="bg-black w-[90vw] mx-auto rounded-[50px] mt-20">
-        <CreativeLab/>
-      </div>
+    //   <div className="bg-black w-[90vw] mx-auto rounded-[50px] mt-20">
+    //     <ScrollTimeLine />
+    //   </div>
 
 
-    </div>
+    //   <div className="bg-black w-[90vw] mx-auto rounded-[50px] mt-20">
+    //     <CreativeLab/>
+    //   </div>
+
+
+    // </div>
+
+    <TalkSmithLanding />
   );
 }
 

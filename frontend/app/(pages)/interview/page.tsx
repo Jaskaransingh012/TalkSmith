@@ -2,10 +2,10 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { motion, useScroll, useTransform, AnimatePresence } from 'framer-motion';
-import { useRouter } from 'next/navigation';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { 
+  Mic, 
   Code2, 
   Brain, 
   Terminal, 
@@ -20,12 +20,26 @@ import {
   LineChart,
   Clock,
   Shield,
-  Play
+  Play,
+  ArrowRight,
+  Star,
+  Menu,
+  X,
+  CheckCircle2,
+  Flame,
+  Sword
 } from 'lucide-react';
+import { clsx, type ClassValue } from 'clsx';
+import { twMerge } from 'tailwind-merge';
 
 // Register GSAP plugins
 if (typeof window !== 'undefined') {
   gsap.registerPlugin(ScrollTrigger);
+}
+
+// --- Utility ---
+function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
 }
 
 // --- Types ---
@@ -69,7 +83,6 @@ const ParticleBackground = () => {
     resize();
     window.addEventListener('resize', resize);
 
-    // Create particles
     for (let i = 0; i < 50; i++) {
       particles.push({
         x: Math.random() * canvas.width,
@@ -94,10 +107,9 @@ const ParticleBackground = () => {
         
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        ctx.fillStyle = `hsl(var(--primary) / ${p.alpha})`;
+        ctx.fillStyle = `rgba(99, 102, 241, ${p.alpha})`;
         ctx.fill();
 
-        // Connect nearby particles
         particles.slice(i + 1).forEach(p2 => {
           const dx = p.x - p2.x;
           const dy = p.y - p2.y;
@@ -107,7 +119,7 @@ const ParticleBackground = () => {
             ctx.beginPath();
             ctx.moveTo(p.x, p.y);
             ctx.lineTo(p2.x, p2.y);
-            ctx.strokeStyle = `hsl(var(--primary) / ${0.1 * (1 - dist / 150)})`;
+            ctx.strokeStyle = `rgba(99, 102, 241, ${0.1 * (1 - dist / 150)})`;
             ctx.stroke();
           }
         });
@@ -136,13 +148,11 @@ const ParticleBackground = () => {
 const InterviewCard3D = ({ 
   type, 
   isSelected, 
-  onClick, 
-  category 
+  onClick 
 }: { 
   type: InterviewType; 
   isSelected: boolean; 
   onClick: () => void;
-  category: 'coding' | 'general';
 }) => {
   const cardRef = useRef<HTMLDivElement>(null);
   
@@ -181,7 +191,7 @@ const InterviewCard3D = ({
       onClick={onClick}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      className={`relative cursor-pointer group ${category === 'coding' ? 'font-mono' : ''}`}
+      className="relative cursor-pointer group"
       style={{ transformStyle: 'preserve-3d' }}
       whileHover={{ scale: 1.02 }}
       whileTap={{ scale: 0.98 }}
@@ -189,50 +199,45 @@ const InterviewCard3D = ({
       <div className={`
         relative overflow-hidden rounded-2xl p-6 h-full border-2 transition-all duration-300
         ${isSelected 
-          ? 'border-primary bg-primary/10 shadow-[0_0_30px_rgba(var(--primary),0.3)]' 
-          : 'border-border/50 bg-card/50 hover:border-primary/50 hover:bg-card'
+          ? 'border-indigo-500 bg-indigo-500/10 shadow-[0_0_30px_rgba(99,102,241,0.3)]' 
+          : 'border-white/10 bg-zinc-900/50 hover:border-indigo-500/50 hover:bg-zinc-900'
         }
-        ${category === 'coding' ? 'shadow-[4px_4px_0px_0px_hsl(var(--primary))]' : 'shadow-[4px_4px_0px_0px_hsl(var(--muted-foreground))]'}
+        shadow-[4px_4px_0px_0px_rgba(99,102,241,0.3)]
       `}>
-        {/* Background Gradient */}
         <div className={`absolute inset-0 opacity-20 ${type.bgGradient}`} />
         
-        {/* Selection Indicator */}
         <AnimatePresence>
           {isSelected && (
             <motion.div
               initial={{ scale: 0 }}
               animate={{ scale: 1 }}
               exit={{ scale: 0 }}
-              className="absolute top-4 right-4 w-6 h-6 bg-primary rounded-full flex items-center justify-center"
+              className="absolute top-4 right-4 w-6 h-6 bg-indigo-500 rounded-full flex items-center justify-center"
             >
-              <Sparkles className="w-3 h-3 text-primary-foreground" />
+              <Sparkles className="w-3 h-3 text-white" />
             </motion.div>
           )}
         </AnimatePresence>
 
         <div className="relative z-10">
-          <div className={`
-            w-12 h-12 rounded-lg flex items-center justify-center mb-4
-            ${category === 'coding' ? 'bg-primary/20 text-primary' : 'bg-secondary text-secondary-foreground'}
-          `}>
+          <div className="w-12 h-12 rounded-lg flex items-center justify-center mb-4 bg-indigo-500/20 text-indigo-400">
             {type.icon}
           </div>
           
-          <h3 className={`text-xl font-bold mb-2 ${category === 'coding' ? 'font-mono' : 'font-[var(--font-caveat)]'}`}>
+          <h3 className="text-xl font-bold mb-2 font-mono">
             {type.title}
           </h3>
           
-          <p className="text-sm text-muted-foreground mb-4 line-clamp-2">
+          <p className="text-sm text-zinc-400 mb-4 line-clamp-2">
             {type.description}
           </p>
           
-          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+          <div className="flex items-center gap-3 text-xs text-zinc-500">
             <span className={`
-              px-2 py-1 rounded-full
-              ${type.difficulty === 'Easy' ? 'bg-green-500/20 text-green-500' : 
-                type.difficulty === 'Medium' ? 'bg-yellow-500/20 text-yellow-500' : 
-                'bg-red-500/20 text-red-500'}
+              px-2 py-1 rounded-full font-semibold
+              ${type.difficulty === 'Easy' ? 'bg-emerald-500/20 text-emerald-400' : 
+                type.difficulty === 'Medium' ? 'bg-amber-500/20 text-amber-400' : 
+                'bg-rose-500/20 text-rose-400'}
             `}>
               {type.difficulty}
             </span>
@@ -243,8 +248,7 @@ const InterviewCard3D = ({
           </div>
         </div>
 
-        {/* Hover Effect Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+        <div className="absolute inset-0 bg-gradient-to-t from-indigo-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
       </div>
     </motion.div>
   );
@@ -258,7 +262,6 @@ const StatsCounter = ({ value, label, icon: Icon }: { value: string; label: stri
     if (!ref.current) return;
     
     const numValue = parseInt(value.replace(/\D/g, ''));
-    const suffix = value.replace(/\d/g, '');
     
     ScrollTrigger.create({
       trigger: ref.current,
@@ -286,16 +289,16 @@ const StatsCounter = ({ value, label, icon: Icon }: { value: string; label: stri
   return (
     <motion.div 
       ref={ref}
-      className="text-center p-6 rounded-2xl bg-card/30 border border-border/50 backdrop-blur-sm"
+      className="text-center p-6 rounded-2xl bg-zinc-900/30 border border-white/10 backdrop-blur-sm"
       whileHover={{ y: -5, transition: { duration: 0.2 } }}
     >
-      <div className="w-12 h-12 mx-auto mb-3 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+      <div className="w-12 h-12 mx-auto mb-3 rounded-full bg-indigo-500/10 flex items-center justify-center text-indigo-400">
         <Icon className="w-6 h-6" />
       </div>
-      <div className="text-4xl font-bold font-[var(--font-caveat)] mb-1">
+      <div className="text-4xl font-bold font-mono mb-1 text-white">
         {count}{value.replace(/\d/g, '')}
       </div>
-      <div className="text-sm text-muted-foreground uppercase tracking-wider">{label}</div>
+      <div className="text-sm text-zinc-500 uppercase tracking-wider">{label}</div>
     </motion.div>
   );
 };
@@ -323,13 +326,13 @@ const FeatureItem = ({ icon: Icon, title, description, index }: { icon: any; tit
   }, [index]);
 
   return (
-    <div ref={ref} className="flex gap-4 p-6 rounded-xl bg-card/50 border border-border/50 hover:border-primary/30 transition-colors">
-      <div className="shrink-0 w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+    <div ref={ref} className="flex gap-4 p-6 rounded-xl bg-zinc-900/50 border border-white/10 hover:border-indigo-500/30 transition-colors">
+      <div className="shrink-0 w-12 h-12 rounded-lg bg-indigo-500/10 flex items-center justify-center text-indigo-400">
         <Icon className="w-6 h-6" />
       </div>
       <div>
-        <h3 className="text-lg font-semibold mb-1">{title}</h3>
-        <p className="text-sm text-muted-foreground leading-relaxed">{description}</p>
+        <h3 className="text-lg font-semibold mb-1 text-white">{title}</h3>
+        <p className="text-sm text-zinc-400 leading-relaxed">{description}</p>
       </div>
     </div>
   );
@@ -337,23 +340,21 @@ const FeatureItem = ({ icon: Icon, title, description, index }: { icon: any; tit
 
 // --- Main Page Component ---
 
-export default function InterviewSelectionPage() {
+export default function TalkSmithLanding() {
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [activeCategory, setActiveCategory] = useState<'coding' | 'general'>('coding');
-  const router = useRouter();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
   
-  // Refs for GSAP
   const heroRef = useRef<HTMLDivElement>(null);
   const arenaRef = useRef<HTMLDivElement>(null);
-  const statsRef = useRef<HTMLDivElement>(null);
+  const cursorRef = useRef<HTMLDivElement>(null);
   
   const { scrollYProgress } = useScroll();
   const heroOpacity = useTransform(scrollYProgress, [0, 0.2], [1, 0]);
   const heroScale = useTransform(scrollYProgress, [0, 0.2], [1, 0.9]);
 
   // Interview Types Data
-  const codingInterviews: InterviewType[] = [
+  const interviewTypes: InterviewType[] = [
     {
       id: 'algorithms',
       title: 'Algorithms & Data Structures',
@@ -362,7 +363,7 @@ export default function InterviewSelectionPage() {
       difficulty: 'Hard',
       duration: '45 min',
       questions: 3,
-      color: 'hsl(var(--primary))',
+      color: 'indigo',
       bgGradient: 'bg-gradient-to-br from-blue-500/20 to-purple-500/20'
     },
     {
@@ -373,8 +374,19 @@ export default function InterviewSelectionPage() {
       difficulty: 'Hard',
       duration: '60 min',
       questions: 2,
-      color: 'hsl(var(--primary))',
+      color: 'indigo',
       bgGradient: 'bg-gradient-to-br from-orange-500/20 to-red-500/20'
+    },
+    {
+      id: 'behavioral',
+      title: 'Behavioral & Culture Fit',
+      description: 'STAR method mastery. Share your past experiences, leadership moments, and conflict resolution stories.',
+      icon: <Users className="w-6 h-6" />,
+      difficulty: 'Medium',
+      duration: '30 min',
+      questions: 6,
+      color: 'indigo',
+      bgGradient: 'bg-gradient-to-br from-violet-500/20 to-pink-500/20'
     },
     {
       id: 'frontend',
@@ -384,71 +396,27 @@ export default function InterviewSelectionPage() {
       difficulty: 'Medium',
       duration: '45 min',
       questions: 4,
-      color: 'hsl(var(--primary))',
+      color: 'indigo',
       bgGradient: 'bg-gradient-to-br from-cyan-500/20 to-blue-500/20'
-    },
-    {
-      id: 'sql-databases',
-      title: 'SQL & Databases',
-      description: 'Write complex queries, optimize indexes, and design schema for relational databases under time pressure.',
-      icon: <LineChart className="w-6 h-6" />,
-      difficulty: 'Medium',
-      duration: '30 min',
-      questions: 5,
-      color: 'hsl(var(--primary))',
-      bgGradient: 'bg-gradient-to-br from-green-500/20 to-emerald-500/20'
-    }
-  ];
-
-  const generalInterviews: InterviewType[] = [
-    {
-      id: 'behavioral',
-      title: 'Behavioral & Culture Fit',
-      description: 'STAR method mastery. Share your past experiences, leadership moments, and conflict resolution stories.',
-      icon: <Users className="w-6 h-6" />,
-      difficulty: 'Medium',
-      duration: '30 min',
-      questions: 6,
-      color: 'hsl(var(--muted-foreground))',
-      bgGradient: 'bg-gradient-to-br from-violet-500/20 to-pink-500/20'
-    },
-    {
-      id: 'product-sense',
-      title: 'Product Sense',
-      description: 'Demonstrate user empathy, market analysis, and product strategy thinking. Design features users love.',
-      icon: <Target className="w-6 h-6" />,
-      difficulty: 'Medium',
-      duration: '45 min',
-      questions: 3,
-      color: 'hsl(var(--muted-foreground))',
-      bgGradient: 'bg-gradient-to-br from-yellow-500/20 to-orange-500/20'
-    },
-    {
-      id: 'leadership',
-      title: 'Leadership Principles',
-      description: 'Senior-level behavioral questions focusing on team management, vision setting, and organizational impact.',
-      icon: <Trophy className="w-6 h-6" />,
-      difficulty: 'Hard',
-      duration: '60 min',
-      questions: 8,
-      color: 'hsl(var(--muted-foreground))',
-      bgGradient: 'bg-gradient-to-br from-purple-500/20 to-indigo-500/20'
-    },
-    {
-      id: 'communication',
-      title: 'Communication Skills',
-      description: 'Articulate complex technical concepts to non-technical stakeholders. Practice clarity and persuasion.',
-      icon: <MessageSquare className="w-6 h-6" />,
-      difficulty: 'Easy',
-      duration: '20 min',
-      questions: 4,
-      color: 'hsl(var(--muted-foreground))',
-      bgGradient: 'bg-gradient-to-br from-teal-500/20 to-cyan-500/20'
     }
   ];
 
   useEffect(() => {
-    // Hero parallax elements
+    // Cursor follower
+    const handleMouseMove = (e: MouseEvent) => {
+      if (cursorRef.current) {
+        gsap.to(cursorRef.current, {
+          x: e.clientX - 16,
+          y: e.clientY - 16,
+          duration: 0.1,
+          ease: "power2.out"
+        });
+      }
+    };
+    
+    window.addEventListener('mousemove', handleMouseMove);
+
+    // Hero parallax
     if (heroRef.current) {
       gsap.to(".floating-element", {
         y: -100,
@@ -461,18 +429,8 @@ export default function InterviewSelectionPage() {
       });
     }
 
-    // Arena section pinning
-    if (arenaRef.current) {
-      ScrollTrigger.create({
-        trigger: arenaRef.current,
-        start: "top 20%",
-        end: "bottom 80%",
-        pin: ".category-selector",
-        pinSpacing: false
-      });
-    }
-
     return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
       ScrollTrigger.getAll().forEach(st => st.kill());
     };
   }, []);
@@ -482,21 +440,37 @@ export default function InterviewSelectionPage() {
     setLoading(true);
     setTimeout(() => {
       setLoading(false);
-      router.push(`/interview/${selectedType}`);
+      console.log(`Starting interview: ${selectedType}`);
     }, 2000);
   };
 
-  const currentInterviews = activeCategory === 'coding' ? codingInterviews : generalInterviews;
-
   return (
-    <div className="min-h-screen bg-background overflow-x-hidden selection:bg-primary/30">
+    <div className="min-h-screen bg-[#050505] text-zinc-100 selection:bg-indigo-500/30 overflow-x-hidden font-sans">
       {/* Progress Bar */}
       <motion.div 
-        className="fixed top-0 left-0 right-0 h-1 bg-primary origin-left z-50"
+        className="fixed top-0 left-0 right-0 h-1 bg-indigo-500 origin-left z-50"
         style={{ scaleX: scrollYProgress }}
       />
 
-      {/* Hero Section */}
+      {/* Custom Cursor */}
+      <div 
+        ref={cursorRef}
+        className="fixed top-0 left-0 w-8 h-8 rounded-full border border-indigo-500/50 pointer-events-none z-[100] mix-blend-difference hidden md:block"
+      />
+
+      {/* Navigation */}
+
+
+      {/* Mobile Menu */}
+      {isMenuOpen && (
+        <div className="fixed inset-0 bg-black z-40 flex flex-col items-center justify-center gap-8 text-2xl font-bold">
+          <a href="#arena" onClick={() => setIsMenuOpen(false)}>Arena</a>
+          <a href="#features" onClick={() => setIsMenuOpen(false)}>Arsenal</a>
+          <a href="#pricing" onClick={() => setIsMenuOpen(false)}>Ranks</a>
+        </div>
+      )}
+
+      {/* --- HERO SECTION --- */}
       <motion.section 
         ref={heroRef}
         className="relative min-h-screen flex flex-col items-center justify-center px-4 overflow-hidden"
@@ -504,13 +478,20 @@ export default function InterviewSelectionPage() {
       >
         <ParticleBackground />
         
-        {/* Floating Elements */}
-        <div className="floating-element absolute top-20 left-10 w-20 h-20 border border-primary/20 rounded-full animate-pulse" />
-        <div className="floating-element absolute bottom-40 right-20 w-32 h-32 border border-primary/10 rounded-full" />
-        <div className="floating-element absolute top-1/3 right-1/4 w-4 h-4 bg-primary/30 rounded-full" />
+        {/* Floating Battle Elements */}
+        <div className="floating-element absolute top-20 left-10 w-20 h-20 border border-indigo-500/20 rounded-full animate-pulse" />
+        <div className="floating-element absolute bottom-40 right-20 w-32 h-32 border border-indigo-500/10 rounded-full" />
+        <div className="floating-element absolute top-1/3 right-1/4 w-4 h-4 bg-indigo-500/30 rounded-full" />
+        <div className="floating-element absolute bottom-1/3 left-1/4 w-6 h-6 border border-amber-500/30 rotate-45" />
         
         {/* Grid Pattern */}
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)]" />
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808008_1px,transparent_1px),linear-gradient(to_bottom,#80808008_1px,transparent_1px)] bg-[size:24px_24px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)]" />
+
+        {/* Background Blobs */}
+        <div className="absolute inset-0 z-0 opacity-30">
+          <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-indigo-900 blur-[120px]" />
+          <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-violet-900 blur-[120px]" />
+        </div>
 
         <div className="relative z-10 text-center max-w-5xl mx-auto">
           <motion.div
@@ -519,22 +500,22 @@ export default function InterviewSelectionPage() {
             transition={{ duration: 0.8, ease: "easeOut" }}
             className="mb-6"
           >
-            <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-primary text-sm font-medium">
-              <Sparkles className="w-4 h-4" />
-              AI-Powered Interview Simulation
+            <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-sm font-medium font-mono">
+              <Flame className="w-4 h-4" />
+              v2.0 BATTLE MODE UNLOCKED
             </span>
           </motion.div>
 
           <motion.h1 
-            className="text-6xl md:text-8xl font-bold font-[var(--font-caveat)] tracking-tight mb-6"
+            className="text-6xl md:text-8xl lg:text-9xl font-bold tracking-tight mb-6"
             initial={{ opacity: 0, y: 50 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.2 }}
           >
-            <span className="block">Choose Your</span>
+            <span className="block">Conquer Your</span>
             <span className="block relative mt-2">
-              <span className="bg-gradient-to-r from-primary via-primary/80 to-primary bg-clip-text text-transparent">
-                Battlefield
+              <span className="bg-gradient-to-r from-indigo-400 via-purple-400 to-indigo-400 bg-clip-text text-transparent animate-pulse">
+                Interview Battle
               </span>
               <motion.svg
                 className="absolute -bottom-4 left-1/2 -translate-x-1/2 w-64 h-12"
@@ -546,7 +527,7 @@ export default function InterviewSelectionPage() {
                 <motion.path
                   d="M0,10 Q50,20 100,10 T200,10"
                   fill="none"
-                  stroke="hsl(var(--primary))"
+                  stroke="rgb(99, 102, 241)"
                   strokeWidth="3"
                   strokeLinecap="round"
                   initial={{ pathLength: 0 }}
@@ -558,13 +539,13 @@ export default function InterviewSelectionPage() {
           </motion.h1>
 
           <motion.p
-            className="text-xl md:text-2xl text-muted-foreground mb-12 max-w-2xl mx-auto leading-relaxed"
+            className="text-xl md:text-2xl text-zinc-400 mb-12 max-w-2xl mx-auto leading-relaxed"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.5 }}
           >
-            Step into the arena. Whether you're conquering algorithms or mastering behavioral narratives, 
-            your journey to interview mastery starts here.
+            Step into the arena. Train with AI opponents that adapt to your skill level, 
+            give brutal feedback, and prepare you for the toughest technical warfare.
           </motion.p>
 
           <motion.div
@@ -577,17 +558,18 @@ export default function InterviewSelectionPage() {
               onClick={() => {
                 document.getElementById('arena')?.scrollIntoView({ behavior: 'smooth' });
               }}
-              className="group relative px-8 py-4 bg-primary text-primary-foreground rounded-full font-semibold text-lg overflow-hidden transition-all hover:scale-105 hover:shadow-[0_0_40px_rgba(var(--primary),0.4)]"
+              className="group relative px-8 py-4 bg-indigo-500 text-white rounded-full font-semibold text-lg overflow-hidden transition-all hover:scale-105 hover:shadow-[0_0_40px_rgba(99,102,241,0.4)] flex items-center gap-2"
             >
               <span className="relative z-10 flex items-center gap-2">
-                Enter Arena
+                Enter the Arena
                 <ChevronRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
               </span>
-              <div className="absolute inset-0 bg-gradient-to-r from-primary via-primary/80 to-primary opacity-0 group-hover:opacity-100 transition-opacity" />
+              <div className="absolute inset-0 bg-gradient-to-r from-indigo-500 via-indigo-400 to-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity" />
             </button>
             
-            <button className="px-8 py-4 rounded-full border border-border hover:border-primary/50 hover:bg-primary/5 transition-all text-lg font-medium">
-              Watch Demo
+            <button className="px-8 py-4 rounded-full border border-white/10 hover:border-indigo-500/50 hover:bg-indigo-500/5 transition-all text-lg font-medium backdrop-blur-sm flex items-center gap-2">
+              <Play className="w-4 h-4 fill-current" />
+              Watch Combat
             </button>
           </motion.div>
         </div>
@@ -598,9 +580,9 @@ export default function InterviewSelectionPage() {
           animate={{ y: [0, 10, 0] }}
           transition={{ repeat: Infinity, duration: 2 }}
         >
-          <div className="w-6 h-10 rounded-full border-2 border-border flex justify-center pt-2">
+          <div className="w-6 h-10 rounded-full border-2 border-white/20 flex justify-center pt-2">
             <motion.div 
-              className="w-1.5 h-1.5 bg-primary rounded-full"
+              className="w-1.5 h-1.5 bg-indigo-500 rounded-full"
               animate={{ y: [0, 12, 0], opacity: [1, 0.3, 1] }}
               transition={{ repeat: Infinity, duration: 1.5 }}
             />
@@ -608,139 +590,66 @@ export default function InterviewSelectionPage() {
         </motion.div>
       </motion.section>
 
-      {/* Stats Section */}
-      <section ref={statsRef} className="py-20 px-4 relative">
+      {/* --- STATS SECTION --- */}
+      <section className="py-20 px-4 relative bg-zinc-900/20 border-y border-white/5">
         <div className="max-w-6xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-6">
-          <StatsCounter value="10k+" label="Interviews" icon={Play} />
-          <StatsCounter value="94%" label="Success Rate" icon={Target} />
-          <StatsCounter value="4.8" label="Rating" icon={Trophy} />
-          <StatsCounter value="50+" label="Companies" icon={Shield} />
+          <StatsCounter value="50k+" label="Battles Fought" icon={Trophy} />
+          <StatsCounter value="94%" label="Victory Rate" icon={Target} />
+          <StatsCounter value="4.9" label="Combat Rating" icon={Star} />
+          <StatsCounter value="100+" label="Guilds" icon={Shield} />
         </div>
       </section>
 
-      {/* Main Arena Section */}
-      <section id="arena" ref={arenaRef} className="py-20 px-4 relative min-h-screen">
+      {/* --- ARENA SECTION --- */}
+      <section id="arena" ref={arenaRef} className="py-32 px-4 relative min-h-screen">
         <div className="max-w-7xl mx-auto">
-          {/* Section Header */}
           <div className="text-center mb-16">
             <motion.h2 
-              className="text-4xl md:text-5xl font-bold font-[var(--font-caveat)] mb-4"
+              className="text-4xl md:text-6xl font-bold tracking-tight mb-4"
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
             >
-              Select Your Arena
+              <span className="text-zinc-500">Choose Your</span>
+              <br />
+              <span className="bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent">
+                Battlefield
+              </span>
             </motion.h2>
             <motion.p 
-              className="text-muted-foreground max-w-2xl mx-auto text-lg"
+              className="text-zinc-400 max-w-2xl mx-auto text-lg"
               initial={{ opacity: 0 }}
               whileInView={{ opacity: 1 }}
               viewport={{ once: true }}
               transition={{ delay: 0.2 }}
             >
-              Two distinct battlegrounds await. Choose between technical warfare or strategic discourse.
+              Select your opponent. Each arena tests different skills—from algorithmic warfare to strategic discourse.
             </motion.p>
           </div>
 
-          {/* Category Toggle */}
-          <div className="category-selector flex justify-center mb-12">
-            <div className="inline-flex p-1 rounded-full bg-card border border-border backdrop-blur-sm">
-              <button
-                onClick={() => {
-                  setActiveCategory('coding');
-                  setSelectedType(null);
-                }}
-                className={`relative px-8 py-3 rounded-full text-sm font-semibold transition-all duration-300 flex items-center gap-2
-                  ${activeCategory === 'coding' ? 'text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}
-                `}
-              >
-                {activeCategory === 'coding' && (
-                  <motion.div
-                    layoutId="activeTab"
-                    className="absolute inset-0 bg-primary rounded-full"
-                    transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
-                  />
-                )}
-                <span className="relative z-10 flex items-center gap-2">
-                  <Terminal className="w-4 h-4" />
-                  Technical Arena
-                </span>
-              </button>
-              
-              <button
-                onClick={() => {
-                  setActiveCategory('general');
-                  setSelectedType(null);
-                }}
-                className={`relative px-8 py-3 rounded-full text-sm font-semibold transition-all duration-300 flex items-center gap-2
-                  ${activeCategory === 'general' ? 'text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}
-                `}
-              >
-                {activeCategory === 'general' && (
-                  <motion.div
-                    layoutId="activeTab"
-                    className="absolute inset-0 bg-primary rounded-full"
-                    transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
-                  />
-                )}
-                <span className="relative z-10 flex items-center gap-2">
-                  <Brain className="w-4 h-4" />
-                  Behavioral Arena
-                </span>
-              </button>
-            </div>
-          </div>
-
-          {/* Arena Description */}
-          <motion.div 
-            key={activeCategory}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="text-center mb-12 max-w-3xl mx-auto"
-          >
-            <div className={`
-              inline-flex items-center gap-2 px-4 py-2 rounded-full mb-4 text-sm
-              ${activeCategory === 'coding' ? 'bg-blue-500/10 text-blue-500' : 'bg-purple-500/10 text-purple-500'}
-            `}>
-              {activeCategory === 'coding' ? <Code2 className="w-4 h-4" /> : <MessageSquare className="w-4 h-4" />}
-              {activeCategory === 'coding' ? 'Technical Assessment Zone' : 'Soft Skills Evaluation Zone'}
-            </div>
-            <p className="text-muted-foreground">
-              {activeCategory === 'coding' 
-                ? "Dive into algorithmic challenges, system design scenarios, and code reviews. Best for software engineering roles at top tech companies."
-                : "Master the art of storytelling, leadership principles, and cultural alignment. Essential for senior roles and management tracks."
-              }
-            </p>
-          </motion.div>
-
-          {/* Interview Grid - Bento Style */}
+          {/* Bento Grid */}
           <motion.div 
             className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-16"
             layout
           >
-            <AnimatePresence mode="wait">
-              {currentInterviews.map((interview, index) => (
-                <motion.div
-                  key={interview.id}
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.9 }}
-                  transition={{ delay: index * 0.1 }}
-                  className={index === 0 ? "md:col-span-2 lg:col-span-2" : ""}
-                >
-                  <InterviewCard3D
-                    type={interview}
-                    isSelected={selectedType === interview.id}
-                    onClick={() => setSelectedType(interview.id)}
-                    category={activeCategory}
-                  />
-                </motion.div>
-              ))}
-            </AnimatePresence>
+            {interviewTypes.map((interview, index) => (
+              <motion.div
+                key={interview.id}
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: index * 0.1 }}
+                className={index === 0 ? "md:col-span-2 lg:col-span-2" : ""}
+              >
+                <InterviewCard3D
+                  type={interview}
+                  isSelected={selectedType === interview.id}
+                  onClick={() => setSelectedType(interview.id)}
+                />
+              </motion.div>
+            ))}
           </motion.div>
 
-          {/* Selected Preview Panel */}
+          {/* Selected Combat Panel */}
           <AnimatePresence>
             {selectedType && (
               <motion.div
@@ -749,42 +658,41 @@ export default function InterviewSelectionPage() {
                 exit={{ opacity: 0, height: 0 }}
                 className="overflow-hidden"
               >
-                <div className="bg-card/50 border border-border rounded-2xl p-8 backdrop-blur-sm">
+                <div className="bg-zinc-900/50 border border-white/10 rounded-2xl p-8 backdrop-blur-sm">
                   <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
                     <div>
-                      <h3 className="text-2xl font-bold mb-2 font-[var(--font-caveat)]">
-                        Ready to begin?
+                      <h3 className="text-2xl font-bold mb-2 font-mono text-white">
+                        Ready for Combat?
                       </h3>
-                      <p className="text-muted-foreground">
-                        You've selected <span className="text-primary font-semibold">
-                          {currentInterviews.find(i => i.id === selectedType)?.title}
+                      <p className="text-zinc-400">
+                        You've selected <span className="text-indigo-400 font-semibold">
+                          {interviewTypes.find(i => i.id === selectedType)?.title}
                         </span>. 
-                        This session will take approximately {currentInterviews.find(i => i.id === selectedType)?.duration}.
+                        This battle will last approximately {interviewTypes.find(i => i.id === selectedType)?.duration}.
                       </p>
                     </div>
                     
                     <button
                       onClick={handleStartInterview}
                       disabled={loading}
-                      className="relative px-8 py-4 bg-primary text-primary-foreground rounded-xl font-semibold overflow-hidden group disabled:opacity-50 disabled:cursor-not-allowed min-w-[200px]"
+                      className="relative px-8 py-4 bg-indigo-500 text-white rounded-xl font-semibold overflow-hidden group disabled:opacity-50 disabled:cursor-not-allowed min-w-[200px] shadow-[0_0_30px_rgba(99,102,241,0.3)]"
                     >
                       {loading ? (
                         <span className="flex items-center justify-center gap-2">
                           <motion.div
-                            className="w-5 h-5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full"
+                            className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full"
                             animate={{ rotate: 360 }}
                             transition={{ repeat: Infinity, duration: 1, ease: "linear" }}
                           />
-                          Initializing...
+                          Loading Arena...
                         </span>
                       ) : (
                         <span className="flex items-center justify-center gap-2 group-hover:gap-3 transition-all">
-                          Start Interview
+                          Begin Battle
                           <Zap className="w-5 h-5" />
                         </span>
                       )}
                       
-                      {/* Button glow effect */}
                       <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
                     </button>
                   </div>
@@ -795,63 +703,179 @@ export default function InterviewSelectionPage() {
         </div>
       </section>
 
-      {/* Features Grid Section */}
-      <section className="py-24 px-4 bg-muted/30 relative overflow-hidden">
-        {/* Background decoration */}
-        <div className="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-border to-transparent" />
+      {/* --- ARSENAL (FEATURES) SECTION --- */}
+      <section id="features" className="py-24 px-4 relative overflow-hidden">
+        <div className="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
         
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold font-[var(--font-caveat)] mb-4">
-              Why Train With Us?
+            <h2 className="text-3xl md:text-5xl font-bold tracking-tight mb-4">
+              <span className="text-zinc-500">Your</span>{' '}
+              <span className="text-white">Battle Arsenal</span>
             </h2>
-            <p className="text-muted-foreground">Level up your interview game with battle-tested features</p>
+            <p className="text-zinc-400">Level up your combat skills with elite weaponry</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <FeatureItem 
               icon={Brain}
-              title="AI Interviewer"
-              description="Advanced conversational AI that adapts to your responses in real-time, providing a realistic interview experience."
+              title="AI Warlord Opponent"
+              description="Advanced conversational AI that adapts tactics in real-time, providing ruthless feedback like a senior engineer in battle."
               index={0}
             />
             <FeatureItem 
               icon={LineChart}
-              title="Performance Analytics"
-              description="Detailed feedback on your technical accuracy, communication clarity, and pacing with actionable improvement tips."
+              title="Battle Analytics"
+              description="Detailed combat reports on your technical accuracy, communication clarity, and tactical weaknesses."
               index={1}
             />
             <FeatureItem 
               icon={Clock}
-              title="Timed Pressure Mode"
-              description="Simulate real interview conditions with countdown timers and pressure scenarios to build your nerves of steel."
+              title="Pressure Mode"
+              description="Simulate real interview conditions with countdown timers and stress scenarios to forge your nerves of steel."
               index={2}
             />
             <FeatureItem 
               icon={Target}
-              title="Company-Specific Prep"
-              description="Tailored question banks for FAANG, startups, and specific role requirements based on real interview experiences."
+              title="Company Intel"
+              description="Tailored battle plans for FAANG, startups, and specific guilds based on real combat intelligence."
               index={3}
             />
             <FeatureItem 
               icon={Shield}
-              title="Safe Practice Space"
-              description="Make mistakes, learn, and retry without judgment. Your safe harbor before the real battle."
+              title="Safe Training Grounds"
+              description="Make mistakes, learn, and retry without judgment. Your dojo before the real war."
               index={4}
             />
             <FeatureItem 
               icon={Trophy}
-              title="Progress Tracking"
-              description="Earn badges, track streaks, and watch your confidence grow with detailed session histories."
+              title="Victory Tracking"
+              description="Earn badges, track win streaks, and watch your combat rating climb with detailed battle histories."
               index={5}
             />
           </div>
         </div>
       </section>
 
-      {/* CTA Section */}
+      {/* --- TESTIMONIALS --- */}
+      <section className="py-32 px-4 bg-zinc-900/20 border-y border-white/5">
+        <div className="max-w-7xl mx-auto">
+          <h2 className="text-4xl md:text-5xl font-bold text-center mb-20 tracking-tight">
+            <span className="text-amber-500">★</span> Battle Legends
+          </h2>
+          
+          <div className="relative">
+            <div className="flex flex-col md:flex-row gap-6 justify-center items-stretch">
+              <div className="bg-zinc-900/50 border border-white/10 p-8 rounded-2xl max-w-md flex flex-col justify-between hover:-translate-y-2 transition-transform duration-300">
+                <div>
+                  <div className="flex gap-1 mb-6">
+                    {[...Array(5)].map((_, i) => <Star key={i} className="w-4 h-4 fill-amber-500 text-amber-500" />)}
+                  </div>
+                  <p className="text-lg text-zinc-300 leading-relaxed mb-6">"I was terrified of system design battles. After 5 combats with TalkSmith, I walked into my Google interview and dominated. The feedback was brutally honest—exactly what I needed to level up."</p>
+                </div>
+                <div className="flex items-center gap-4">
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center font-bold">SC</div>
+                  <div>
+                    <div className="font-bold text-white">Sarah Chen</div>
+                    <div className="text-xs text-zinc-500">Warrior @ Google</div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-zinc-900/50 border border-white/10 p-8 rounded-2xl max-w-md flex flex-col justify-between hover:-translate-y-2 transition-transform duration-300 md:mt-12">
+                <div>
+                  <div className="flex gap-1 mb-6">
+                    {[...Array(5)].map((_, i) => <Star key={i} className="w-4 h-4 fill-amber-500 text-amber-500" />)}
+                  </div>
+                  <p className="text-lg text-zinc-300 leading-relaxed mb-6">"The coding environment is seamless. It feels like sparring with a real senior dev who pushes you to your limits. Worth every coin."</p>
+                </div>
+                <div className="flex items-center gap-4">
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-500 to-cyan-500 flex items-center justify-center font-bold">MJ</div>
+                  <div>
+                    <div className="font-bold text-white">Marcus Johnson</div>
+                    <div className="text-xs text-zinc-500">Frontend Champion @ Spotify</div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-zinc-900/50 border border-white/10 p-8 rounded-2xl max-w-md flex flex-col justify-between hover:-translate-y-2 transition-transform duration-300">
+                <div>
+                  <div className="flex gap-1 mb-6">
+                    {[...Array(5)].map((_, i) => <Star key={i} className="w-4 h-4 fill-amber-500 text-amber-500" />)}
+                  </div>
+                  <p className="text-lg text-zinc-300 leading-relaxed mb-6">"I used to pay 200 gold/hour for mock battles. TalkSmith gives me unlimited combat for a fraction. Absolute game changer."</p>
+                </div>
+                <div className="flex items-center gap-4">
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-rose-500 to-orange-500 flex items-center justify-center font-bold">ER</div>
+                  <div>
+                    <div className="font-bold text-white">Elena Rodriguez</div>
+                    <div className="text-xs text-zinc-500">Full Stack Gladiator @ Airbnb</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* --- RANKS (PRICING) --- */}
+      <section id="pricing" className="py-32 px-4 bg-[#020202]">
+        <div className="max-w-5xl mx-auto">
+          <div className="text-center mb-20">
+            <h2 className="text-4xl md:text-6xl font-bold tracking-tight mb-6">
+              Choose Your <span className="text-indigo-500">Rank</span>
+            </h2>
+            <p className="text-zinc-400 text-lg">Invest in your combat training. Cancel anytime.</p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            {/* Recruit */}
+            <div className="p-8 rounded-3xl bg-zinc-900/50 border border-white/10 flex flex-col relative overflow-hidden">
+              <div className="absolute top-0 right-0 p-4 opacity-20">
+                <Shield className="w-24 h-24 text-zinc-600" />
+              </div>
+              <h3 className="text-xl font-medium text-zinc-300 mb-2 font-mono">Recruit</h3>
+              <div className="text-4xl font-bold text-white mb-6">0<span className="text-lg text-zinc-500 font-normal"> gold</span></div>
+              <p className="text-zinc-400 mb-8">Perfect for casual training and learning the basics of combat.</p>
+              <ul className="space-y-4 mb-8 flex-1">
+                {['3 Battles / month', 'Basic Combat Report', 'Training Ground Access'].map(f => (
+                  <li key={f} className="flex items-center gap-3 text-zinc-300 text-sm">
+                    <CheckCircle2 className="w-4 h-4 text-zinc-500" /> {f}
+                  </li>
+                ))}
+              </ul>
+              <button className="w-full py-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold transition-colors">
+                Join Ranks
+              </button>
+            </div>
+
+            {/* Champion */}
+            <div className="p-8 rounded-3xl bg-gradient-to-br from-indigo-600 to-purple-700 text-white flex flex-col relative overflow-hidden">
+              <div className="absolute top-0 right-0 bg-amber-500 text-black text-xs font-bold px-3 py-1 rounded-bl-xl">LEGENDARY</div>
+              <div className="absolute top-0 right-0 p-4 opacity-20">
+                <Trophy className="w-24 h-24 text-white" />
+              </div>
+              <h3 className="text-xl font-medium text-indigo-100 mb-2 font-mono">Champion</h3>
+              <div className="text-4xl font-bold text-white mb-6">29<span className="text-lg text-indigo-200 font-normal"> gold/mo</span></div>
+              <p className="text-indigo-100 mb-8">For serious warriors targeting elite tech guilds.</p>
+              <ul className="space-y-4 mb-8 flex-1">
+                {['Unlimited Battles', 'Advanced War Analytics', 'System Design Arena', 'Live Code Execution', 'Priority Support'].map(f => (
+                  <li key={f} className="flex items-center gap-3 text-white text-sm font-medium">
+                    <CheckCircle2 className="w-4 h-4 text-amber-400" /> {f}
+                  </li>
+                ))}
+              </ul>
+              <button className="w-full py-4 rounded-xl bg-white text-indigo-600 hover:bg-zinc-100 font-bold transition-colors shadow-lg shadow-black/20">
+                Become Champion
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* --- CTA SECTION --- */}
       <section className="py-32 px-4 relative">
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-primary/5 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-indigo-500/5 to-transparent" />
         <div className="max-w-4xl mx-auto text-center relative z-10">
           <motion.div
             initial={{ opacity: 0, scale: 0.9 }}
@@ -859,42 +883,45 @@ export default function InterviewSelectionPage() {
             viewport={{ once: true }}
             transition={{ duration: 0.5 }}
           >
-            <h2 className="text-4xl md:text-6xl font-bold font-[var(--font-caveat)] mb-6">
-              Ready to Conquer Your Next Interview?
+            <h2 className="text-4xl md:text-6xl font-bold tracking-tight mb-6">
+              Ready for Your Next <span className="text-indigo-500">Battle?</span>
             </h2>
-            <p className="text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
-              Join thousands of engineers who've landed their dream jobs through rigorous battlefield training.
+            <p className="text-xl text-zinc-400 mb-8 max-w-2xl mx-auto">
+              Join thousands of warriors who've conquered their dream guilds through rigorous battlefield training.
             </p>
             
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <button 
                 onClick={() => document.getElementById('arena')?.scrollIntoView({ behavior: 'smooth' })}
-                className="px-8 py-4 bg-primary text-primary-foreground rounded-full font-semibold text-lg hover:shadow-[0_0_30px_rgba(var(--primary),0.4)] transition-all hover:scale-105"
+                className="px-8 py-4 bg-indigo-500 text-white rounded-full font-semibold text-lg hover:shadow-[0_0_30px_rgba(99,102,241,0.4)] transition-all hover:scale-105 flex items-center justify-center gap-2"
               >
-                Start Free Trial
+                Enter the Arena
+                <Sword className="w-5 h-5" />
               </button>
-              <button className="px-8 py-4 border border-border rounded-full font-semibold text-lg hover:bg-card transition-all">
-                View Pricing
+              <button className="px-8 py-4 border border-white/10 rounded-full font-semibold text-lg hover:bg-zinc-900 transition-all">
+                View Ranks
               </button>
             </div>
           </motion.div>
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="py-12 px-4 border-t border-border">
+      {/* --- FOOTER --- */}
+      <footer className="py-12 px-4 border-t border-white/10">
         <div className="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
-          <div className="flex items-center gap-2 font-[var(--font-caveat)] text-2xl font-bold">
-            <Target className="w-6 h-6 text-primary" />
-            InterviewBattle
+          <div className="flex items-center gap-2 font-mono text-2xl font-bold">
+            <div className="w-6 h-6 bg-indigo-500 rounded-full flex items-center justify-center">
+              <Sword className="w-3 h-3 text-white" />
+            </div>
+            TalkSmith
           </div>
-          <p className="text-sm text-muted-foreground">
-            © 2024 Interview Battlefield. All rights reserved.
+          <p className="text-sm text-zinc-500">
+            © 2024 TalkSmith Battle Arena. All rights reserved.
           </p>
-          <div className="flex gap-6 text-sm text-muted-foreground">
-            <a href="#" className="hover:text-primary transition-colors">Privacy</a>
-            <a href="#" className="hover:text-primary transition-colors">Terms</a>
-            <a href="#" className="hover:text-primary transition-colors">Contact</a>
+          <div className="flex gap-6 text-sm text-zinc-400">
+            <a href="#" className="hover:text-indigo-400 transition-colors">War Room</a>
+            <a href="#" className="hover:text-indigo-400 transition-colors">Combat Log</a>
+            <a href="#" className="hover:text-indigo-400 transition-colors">Guild Charter</a>
           </div>
         </div>
       </footer>

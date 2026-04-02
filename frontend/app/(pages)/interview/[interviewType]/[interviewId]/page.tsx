@@ -1,24 +1,123 @@
 'use client';
+
 import Avatar from '@/components/Ai_Avatar';
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import QuestionList from './(components)/QuestionList';
 import { Interview, Question } from '@/types/interview';
 import QuestionCard from './(components)/QuestionCard';
+import { motion } from 'framer-motion';
+import { 
+  Sword, 
+  Shield, 
+  Flame, 
+  Zap, 
+  Target, 
+  Trophy,
+  Clock,
+  Mic,
+  Terminal
+} from 'lucide-react';
 
 // ============================================================================
-// TypeScript Interfaces
+// Particle Background Component
 // ============================================================================
+const ParticleBackground = () => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
 
+    let particles: Array<{
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      size: number;
+      alpha: number;
+    }> = [];
+
+    const resize = () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    };
+    
+    resize();
+    window.addEventListener('resize', resize);
+
+    for (let i = 0; i < 50; i++) {
+      particles.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        vx: (Math.random() - 0.5) * 0.5,
+        vy: (Math.random() - 0.5) * 0.5,
+        size: Math.random() * 2 + 1,
+        alpha: Math.random() * 0.5 + 0.1
+      });
+    }
+
+    let animationId: number;
+    const animate = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      
+      particles.forEach((p, i) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        
+        if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
+        if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+        
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(99, 102, 241, ${p.alpha})`;
+        ctx.fill();
+
+        particles.slice(i + 1).forEach(p2 => {
+          const dx = p.x - p2.x;
+          const dy = p.y - p2.y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          
+          if (dist < 150) {
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.strokeStyle = `rgba(99, 102, 241, ${0.1 * (1 - dist / 150)})`;
+            ctx.stroke();
+          }
+        });
+      });
+      
+      animationId = requestAnimationFrame(animate);
+    };
+    
+    animate();
+
+    return () => {
+      window.removeEventListener('resize', resize);
+      cancelAnimationFrame(animationId);
+    };
+  }, []);
+
+  return (
+    <canvas 
+      ref={canvasRef} 
+      className="fixed inset-0 pointer-events-none opacity-30"
+      style={{ zIndex: 0 }}
+    />
+  );
+};
 
 // ============================================================================
-// Mock Interview Data (based on the provided structure)
+// Mock Interview Data
 // ============================================================================
 const mockInterviewData: Interview = {
   _id: '69bad4e31381d0db1f890f97',
   user: '69b03e9cb90d33dbcbd8ebb3',
-  title: 'Algorithms Mastery',
+  title: 'Algorithms Warfare',
   difficulty: 'medium',
-  status: 'scheduled',
+  status: 'active',
   questions: [
     {
       questionId: null,
@@ -109,7 +208,7 @@ const mockInterviewData: Interview = {
       _id: '69bad4e31381d0db1f890f9f'
     }
   ],
-  currentQuestionIndex: -1,
+  currentQuestionIndex: 1,
   overallFeedback: '',
   overallScore: null,
   createdAt: '2026-03-18T16:37:55.648Z',
@@ -122,22 +221,22 @@ const difficultyColor = (difficulty: string) => {
     case 'easy': return 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30';
     case 'medium': return 'bg-amber-500/20 text-amber-400 border-amber-500/30';
     case 'hard': return 'bg-rose-500/20 text-rose-400 border-rose-500/30';
-    default: return 'bg-gray-500/20 text-gray-400 border-gray-500/30';
+    default: return 'bg-zinc-500/20 text-zinc-400 border-zinc-500/30';
   }
 };
 
 // Helper: type badge styling
 const typeBadgeStyle = (type: string) => {
   switch (type) {
-    case 'coding': return 'bg-blue-500/20 text-blue-400 border-blue-500/30';
+    case 'coding': return 'bg-indigo-500/20 text-indigo-400 border-indigo-500/30';
     case 'conceptual': return 'bg-purple-500/20 text-purple-400 border-purple-500/30';
-    case 'behavioral': return 'bg-indigo-500/20 text-indigo-400 border-indigo-500/30';
-    default: return 'bg-gray-500/20 text-gray-400 border-gray-500/30';
+    case 'behavioral': return 'bg-cyan-500/20 text-cyan-400 border-cyan-500/30';
+    default: return 'bg-zinc-500/20 text-zinc-400 border-zinc-500/30';
   }
 };
 
 // ============================================================================
-// Code Editor Component (Simple but elegant with line numbers)
+// Code Editor Component (Battle Themed)
 // ============================================================================
 interface CodeEditorProps {
   value: string;
@@ -152,23 +251,26 @@ const CodeEditor: React.FC<CodeEditorProps> = ({ value, onChange, language = 'ja
   const lineCount = lines.length;
 
   return (
-    <div className="rounded-xl overflow-hidden border border-gray-700/60 bg-gray-900/80 backdrop-blur-sm shadow-2xl">
+    <div className="rounded-xl overflow-hidden border border-zinc-700/60 bg-zinc-900/80 backdrop-blur-sm shadow-[0_0_30px_rgba(99,102,241,0.1)]">
       {/* Editor Toolbar */}
-      <div className="flex items-center justify-between px-4 py-2 bg-gray-800/80 border-b border-gray-700/60">
+      <div className="flex items-center justify-between px-4 py-2 bg-zinc-800/80 border-b border-zinc-700/60">
         <div className="flex items-center gap-2">
           <div className="flex gap-1.5">
             <div className="w-3 h-3 rounded-full bg-red-500/80"></div>
             <div className="w-3 h-3 rounded-full bg-amber-500/80"></div>
             <div className="w-3 h-3 rounded-full bg-emerald-500/80"></div>
           </div>
-          <span className="text-xs text-gray-400 ml-2 font-mono">code_editor</span>
+          <span className="text-xs text-zinc-400 ml-2 font-mono flex items-center gap-1">
+            <Terminal className="w-3 h-3" />
+            combat_terminal
+          </span>
         </div>
         <div className="flex items-center gap-3">
           {onLanguageChange && (
             <select
               value={language}
               onChange={(e) => onLanguageChange(e.target.value)}
-              className="bg-gray-900/80 text-gray-300 text-xs rounded-lg px-2 py-1 border border-gray-600 focus:outline-none focus:ring-1 focus:ring-blue-500/50"
+              className="bg-zinc-900/80 text-zinc-300 text-xs rounded-lg px-2 py-1 border border-zinc-600 focus:outline-none focus:ring-1 focus:ring-indigo-500/50 font-mono"
             >
               <option value="javascript">JavaScript</option>
               <option value="python">Python</option>
@@ -178,7 +280,7 @@ const CodeEditor: React.FC<CodeEditorProps> = ({ value, onChange, language = 'ja
           )}
           <button
             onClick={() => setShowLineNumbers(!showLineNumbers)}
-            className="text-xs text-gray-400 hover:text-gray-200 transition"
+            className="text-xs text-zinc-400 hover:text-zinc-200 transition font-mono"
           >
             {showLineNumbers ? 'Hide lines' : 'Show lines'}
           </button>
@@ -187,7 +289,7 @@ const CodeEditor: React.FC<CodeEditorProps> = ({ value, onChange, language = 'ja
       {/* Editor Area with Line Numbers */}
       <div className="flex font-mono text-sm">
         {showLineNumbers && (
-          <div className="select-none text-right py-3 pl-3 pr-2 bg-gray-900/40 border-r border-gray-700/60 text-gray-500">
+          <div className="select-none text-right py-3 pl-3 pr-2 bg-zinc-900/40 border-r border-zinc-700/60 text-zinc-600 font-mono">
             {Array.from({ length: lineCount }, (_, i) => (
               <div key={i} className="leading-6">{i + 1}</div>
             ))}
@@ -196,13 +298,13 @@ const CodeEditor: React.FC<CodeEditorProps> = ({ value, onChange, language = 'ja
         <textarea
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="flex-1 bg-transparent text-gray-200 py-3 px-4 outline-none resize-none font-mono text-sm leading-6 min-h-[280px]"
+          className="flex-1 bg-transparent text-zinc-200 py-3 px-4 outline-none resize-none font-mono text-sm leading-6 min-h-[280px] placeholder:text-zinc-600"
           spellCheck={false}
-          placeholder="// Write your solution here..."
+          placeholder="// Deploy your solution here, warrior..."
         />
       </div>
       {/* Status Bar */}
-      <div className="px-4 py-1.5 bg-gray-800/50 border-t border-gray-700/60 text-xs text-gray-400 flex justify-between">
+      <div className="px-4 py-1.5 bg-zinc-800/50 border-t border-zinc-700/60 text-xs text-zinc-400 flex justify-between font-mono">
         <span>UTF-8 • {language.toUpperCase()}</span>
         <span>Ln {lineCount}, Col {value.split('\n').pop()?.length || 0}</span>
       </div>
@@ -211,10 +313,9 @@ const CodeEditor: React.FC<CodeEditorProps> = ({ value, onChange, language = 'ja
 };
 
 // ============================================================================
-// Main Interview Page Component
+// Main Interview Battle Page Component
 // ============================================================================
-export default function InterviewPage() {
-  // State for managing interview answers and current question index
+export default function InterviewBattlePage() {
   const [questions, setQuestions] = useState<Question[]>(() => 
     mockInterviewData.questions.map(q => ({ ...q, userAnswer: '' }))
   );
@@ -228,14 +329,12 @@ export default function InterviewPage() {
   const totalQuestions = questions.length;
   const answeredCount = questions.filter(q => q.userAnswer.trim().length > 0).length;
 
-  // Update answer for current question
   const updateAnswer = (newAnswer: string) => {
     const updatedQuestions = [...questions];
     updatedQuestions[currentIndex].userAnswer = newAnswer;
     setQuestions(updatedQuestions);
   };
 
-  // Navigate to next/previous question
   const goToNext = () => {
     if (currentIndex < totalQuestions - 1) {
       setCurrentIndex(currentIndex + 1);
@@ -250,8 +349,6 @@ export default function InterviewPage() {
     }
   };
 
-
-  // Simulate AI feedback (frontend mock)
   const handleSubmitAnswer = () => {
     setAiThinking(true);
     setTimeout(() => {
@@ -260,118 +357,157 @@ export default function InterviewPage() {
     }, 1500);
   };
 
-  // Progress percentage
   const progressPercentage = (answeredCount / totalQuestions) * 100;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-gray-900 to-slate-900 text-gray-100">
-      {/* Subtle Grid Background */}
+    <div className="min-h-screen bg-[#050505] text-zinc-100 relative overflow-hidden selection:bg-indigo-500/30">
+      <ParticleBackground />
+      
+      {/* Background Effects */}
+      <div className="fixed inset-0 pointer-events-none">
+        <div className="absolute top-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-indigo-900/20 blur-[120px]" />
+        <div className="absolute bottom-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-violet-900/20 blur-[120px]" />
+      </div>
+
+      {/* Grid Pattern */}
+      <div className="fixed inset-0 bg-[linear-gradient(to_right,#80808008_1px,transparent_1px),linear-gradient(to_bottom,#80808008_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none" />
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 py-6 md:py-8 lg:py-10">
-        {/* Header with Interview Info */}
-        <div className="mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        {/* Battle Header */}
+        <motion.div 
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4"
+        >
           <div>
             <div className="flex items-center gap-3 flex-wrap">
-              <h1 className="text-3xl md:text-4xl font-bold bg-gradient-to-r from-white to-gray-400 bg-clip-text text-transparent">
-                {mockInterviewData.title}
-              </h1>
-              <span className={`px-3 py-1 rounded-full text-xs font-medium border ${difficultyColor(mockInterviewData.difficulty)}`}>
-                {mockInterviewData.difficulty.toUpperCase()}
+              <div className="flex items-center gap-2">
+                <Sword className="w-6 h-6 text-indigo-400" />
+                <h1 className="text-3xl md:text-4xl font-bold bg-gradient-to-r from-white to-zinc-400 bg-clip-text text-transparent font-mono">
+                  {mockInterviewData.title}
+                </h1>
+              </div>
+              <span className={`px-3 py-1 rounded-full text-xs font-medium border ${difficultyColor(mockInterviewData.difficulty)} font-mono uppercase`}>
+                {mockInterviewData.difficulty}
               </span>
-              <span className="px-3 py-1 rounded-full text-xs font-medium bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">
-                {mockInterviewData.status}
+              <span className="px-3 py-1 rounded-full text-xs font-medium bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 font-mono flex items-center gap-1">
+                <Flame className="w-3 h-3" />
+                ACTIVE
               </span>
             </div>
-            <p className="text-gray-400 mt-2 text-sm">
-              {totalQuestions} questions • {answeredCount} answered • {totalQuestions - answeredCount} remaining
+            <p className="text-zinc-500 mt-2 text-sm font-mono">
+              {totalQuestions} objectives • {answeredCount} conquered • {totalQuestions - answeredCount} remaining
             </p>
           </div>
+          
           <div className="flex items-center gap-3">
-            <div className="bg-gray-800/50 rounded-full px-4 py-2 backdrop-blur-sm border border-gray-700/50">
-              <span className="text-sm text-gray-300">Overall Score: </span>
-              <span className="font-semibold text-amber-400">
+            <div className="bg-zinc-900/50 rounded-full px-4 py-2 backdrop-blur-sm border border-white/10 flex items-center gap-2">
+              <Trophy className="w-4 h-4 text-amber-400" />
+              <span className="text-sm text-zinc-300 font-mono">Combat Score: </span>
+              <span className="font-bold text-amber-400 font-mono">
                 {mockInterviewData.overallScore !== null ? mockInterviewData.overallScore : '—'}
               </span>
             </div>
           </div>
-        </div>
+        </motion.div>
 
-        {/* Progress Bar */}
+        {/* Battle Progress Bar */}
         <div className="mb-8">
-          <div className="flex justify-between text-xs text-gray-400 mb-1">
-            <span>Interview Progress</span>
+          <div className="flex justify-between text-xs text-zinc-500 mb-1 font-mono uppercase tracking-wider">
+            <span className="flex items-center gap-1">
+              <Target className="w-3 h-3" />
+              Battle Progress
+            </span>
             <span>{Math.round(progressPercentage)}%</span>
           </div>
-          <div className="h-1.5 w-full bg-gray-800 rounded-full overflow-hidden">
-            <div 
-              className="h-full bg-gradient-to-r from-blue-500 to-cyan-400 rounded-full transition-all duration-500 ease-out"
-              style={{ width: `${progressPercentage}%` }}
+          <div className="h-2 w-full bg-zinc-800 rounded-full overflow-hidden border border-zinc-700">
+            <motion.div 
+              className="h-full bg-gradient-to-r from-indigo-500 via-purple-500 to-rose-500 rounded-full"
+              initial={{ width: 0 }}
+              animate={{ width: `${progressPercentage}%` }}
+              transition={{ duration: 0.5, ease: "easeOut" }}
             />
           </div>
         </div>
 
-        {/* Two Column Layout: Left (AI & Video & Questions) | Right (Question & Answer) */}
+        {/* Two Column Battle Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* LEFT COLUMN */}
+          {/* LEFT COLUMN - Battle Command */}
           <div className="lg:col-span-1 space-y-6">
-            {/* AI Agent Avatar Card */}
-            <div className="relative overflow-hidden rounded-2xl bg-gray-800/40 backdrop-blur-md border border-gray-700/50 shadow-xl">
-              <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-purple-500/5 pointer-events-none"></div>
+            {/* AI Warlord Avatar Card */}
+            <motion.div 
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.2 }}
+              className="relative overflow-hidden rounded-2xl bg-zinc-900/40 backdrop-blur-md border border-white/10 shadow-xl"
+            >
+              <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/5 to-purple-500/5 pointer-events-none"></div>
               <div className="p-5">
                 <div className="flex items-center gap-4">
                   <div className="relative">
-                    <div className="w-20 h-20 rounded-full bg-gradient-to-tr from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
-                      <span className="text-3xl">🤖</span>
+                    <div className="w-20 h-20 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20 animate-pulse">
+                      <span className="text-3xl">⚔️</span>
                     </div>
-                    <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-emerald-500 rounded-full border-2 border-gray-800 animate-pulse"></div>
+                    <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-emerald-500 rounded-full border-2 border-zinc-900 animate-pulse"></div>
                   </div>
                   <div>
-                    <h3 className="text-xl font-semibold flex items-center gap-2">
-                      Nexus AI
-                      <span className="text-xs bg-blue-500/20 text-blue-300 px-2 py-0.5 rounded-full">Interviewer</span>
+                    <h3 className="text-xl font-semibold flex items-center gap-2 text-white font-mono">
+                      Warlord AI
+                      <span className="text-xs bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded-full border border-indigo-500/30">BOSS</span>
                     </h3>
-                    <p className="text-gray-400 text-sm">Active • Listening</p>
+                    <p className="text-zinc-400 text-sm flex items-center gap-1">
+                      <Zap className="w-3 h-3 text-amber-400" />
+                      Active • Scanning for weakness
+                    </p>
                     {aiThinking && (
                       <div className="flex items-center gap-1 mt-1">
-                        <span className="text-xs text-blue-400">Analyzing answer</span>
-                        <span className="loading-dots">...</span>
+                        <span className="text-xs text-indigo-400 font-mono">Analyzing tactics...</span>
+                        <span className="loading-dots text-indigo-400">...</span>
                       </div>
                     )}
                   </div>
                 </div>
-                <div className="mt-4 pt-3 border-t border-gray-700/50">
-                  <div className="flex justify-between text-xs text-gray-400">
+                <div className="mt-4 pt-3 border-t border-white/10">
+                  <div className="flex justify-between text-xs text-zinc-500 font-mono">
                     <span>Response time</span>
-                    <span>&lt; 2s avg</span>
+                    <span className="text-emerald-400">&lt; 2s avg</span>
                   </div>
                 </div>
               </div>
-            </div>
+            </motion.div>
 
-            {/* My Video Placeholder */}
-            <div className="rounded-2xl bg-gray-800/40 backdrop-blur-md border border-gray-700/50 overflow-hidden shadow-xl">
-              <div className="bg-gray-900/60 px-4 py-2 border-b border-gray-700/50 flex items-center gap-2">
-                <div className="w-2 h-2 rounded-full bg-red-500"></div>
-                <span className="text-sm font-medium text-gray-300">Your Video Feed</span>
+            {/* Warrior Video Feed */}
+            <motion.div 
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.3 }}
+              className="rounded-2xl bg-zinc-900/40 backdrop-blur-md border border-white/10 overflow-hidden shadow-xl"
+            >
+              <div className="bg-zinc-900/60 px-4 py-2 border-b border-white/10 flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></div>
+                <span className="text-sm font-medium text-zinc-300 font-mono flex items-center gap-1">
+                  <Shield className="w-3 h-3" />
+                  Your Battle Feed
+                </span>
               </div>
-              <div className="relative aspect-video bg-gradient-to-br from-gray-900 to-gray-800 flex items-center justify-center">
+              <div className="relative aspect-video bg-gradient-to-br from-zinc-900 to-zinc-800 flex items-center justify-center">
                 <div className="text-center">
-                  <div className="w-16 h-16 mx-auto rounded-full bg-gray-700/70 flex items-center justify-center mb-3">
-                    <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <div className="w-16 h-16 mx-auto rounded-full bg-zinc-800/70 flex items-center justify-center mb-3 border border-zinc-700">
+                    <svg className="w-8 h-8 text-zinc-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                     </svg>
                   </div>
-                  <p className="text-gray-400 text-sm">Camera preview</p>
-                  <p className="text-xs text-gray-500 mt-1">You're on camera</p>
+                  <p className="text-zinc-500 text-sm font-mono">Camera feed active</p>
+                  <p className="text-xs text-zinc-600 mt-1 font-mono">You're being observed</p>
                 </div>
               </div>
-            </div>
+            </motion.div>
 
-            {/* Questions List */}
-            <QuestionList interview={mockInterviewData}  />
+            {/* Question List */}
+            <QuestionList interview={mockInterviewData} />
           </div>
 
-          {/* RIGHT COLUMN - Current Question & Answer */}
+          {/* RIGHT COLUMN - Combat Zone */}
           <QuestionCard interview={mockInterviewData}/>
         </div>
       </div>
