@@ -7,16 +7,18 @@ import Link from "next/link";
 import React, { useState, useRef } from "react";
 import { useTheme } from "next-themes";
 import { SignedIn, SignedOut, SignInButton, SignUpButton, UserButton } from "@clerk/nextjs";
-import { 
-  Sword, 
-  Shield, 
-  Flame, 
-  Zap, 
-  Menu, 
+import {
+  Sword,
+  Shield,
+  Flame,
+  Zap,
+  Menu,
   X,
   Crown,
   LogIn,
-  UserPlus
+  UserPlus,
+  DotIcon,
+  User2Icon
 } from "lucide-react";
 
 interface NavItem {
@@ -99,11 +101,11 @@ export function Navbar({
         {logoSrc ? (
           <Link href="/" className="relative group">
             <div className="absolute inset-0 bg-indigo-500/20 blur-xl rounded-full group-hover:bg-indigo-500/30 transition-all" />
-            <Image 
-              src={logoSrc} 
-              alt={logoAlt} 
-              width={36} 
-              height={36} 
+            <Image
+              src={logoSrc}
+              alt={logoAlt}
+              width={36}
+              height={36}
               className="relative z-10"
             />
           </Link>
@@ -117,7 +119,7 @@ export function Navbar({
             </span>
           </Link>
         )}
-        
+
         {/* Desktop Nav */}
         <nav className="hidden md:flex items-center gap-1 ml-6">
           {activeNavItems.map((item) => (
@@ -141,7 +143,7 @@ export function Navbar({
           <>
             <SignedOut>
               <SignInButton>
-                <motion.button 
+                <motion.button
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   className="hidden sm:inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg cursor-pointer bg-zinc-800 text-zinc-300 border border-zinc-700 hover:border-indigo-500/50 hover:text-white hover:bg-zinc-700 transition-all font-mono"
@@ -150,8 +152,9 @@ export function Navbar({
                   Enter
                 </motion.button>
               </SignInButton>
-              <SignUpButton>
-                <motion.button 
+              <Link
+              href={'/sign-in'}>
+                <motion.button
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   className="hidden sm:inline-flex items-center gap-2 px-4 py-2 text-sm font-bold rounded-lg cursor-pointer bg-indigo-500 text-white border border-indigo-400/30 hover:bg-indigo-400 transition-all shadow-[0_0_20px_rgba(99,102,241,0.3)] font-mono"
@@ -159,7 +162,7 @@ export function Navbar({
                   <UserPlus className="w-4 h-4" />
                   Enlist
                 </motion.button>
-              </SignUpButton>
+              </Link>
             </SignedOut>
 
             <SignedIn>
@@ -168,13 +171,15 @@ export function Navbar({
                   <Flame className="w-4 h-4 text-amber-400" />
                   <span className="text-xs text-zinc-400 font-mono">Level 12</span>
                 </div>
-                <UserButton 
-                  appearance={{
-                    elements: {
-                      avatarBox: "w-9 h-9 rounded-lg border border-zinc-700",
-                    }
-                  }}
-                />
+                <UserButton>
+                  <UserButton.MenuItems>
+                    <UserButton.Action
+                      label="Open Profile"
+                      labelIcon={<User2Icon />}
+                      onClick={() => window.open("/profile", "_blank")}
+                    />
+                  </UserButton.MenuItems>
+                </UserButton>
               </div>
             </SignedIn>
           </>

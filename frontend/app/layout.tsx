@@ -30,7 +30,8 @@ const navItems = [
   { href: '/features', label: 'Features' },
   { href: '/pricing', label: 'Pricing' },
   { href: '/about', label: 'About' },
-  { href: '/interview', label: 'interview' }
+  { href: '/interview', label: 'interview' },
+  {href: '/courses', label: 'courses' }
 ]
 
 
