@@ -33,74 +33,68 @@ import {
   RotateCcw,
   Menu,
 } from "lucide-react";
+import { useUser } from "@clerk/nextjs";
+import { useAuth } from "@clerk/clerk-react";
+import axios from "axios";
 
 gsap.registerPlugin(ScrollTrigger);
 
 // ─── Types ─────────────────────────────────────────────────────────────────
-interface Profile {
-  fullName: string;
+interface UserProfile {
+  id: string;
   email: string;
-  currentRole: string;
-  targetRole: string;
-  experienceLevel: "junior" | "mid" | "senior";
-  avatarUrl?: string;
-}
-
-interface Preferences {
-  pressureLevel: "relaxed" | "realistic" | "stress";
-  interviewerPersona: string;
-  feedbackDetail: "brief" | "detailed" | "granular";
-  defaultInterviewTypes: {
-    technical: boolean;
-    behavioral: boolean;
-    systemDesign: boolean;
+  fullName: string;
+  currentRole: string | null;
+  targetRole: string | null;
+  experienceLevel: "recruit" | "veteran" | "elite";
+  avatarUrl: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+  preferences: {
+    id: string;
+    userId: string;
+    pressureLevel: "relaxed" | "realistic" | "stress";
+    interviewerPersona: string;
+    feedbackDetail: "brief" | "detailed" | "granular";
+    preferredLanguage: string;
+    defaultInterviewTypes: {
+      technical: boolean;
+      behavioral: boolean;
+      systemDesign: boolean;
+    };
   };
+  stats: {
+    id: string;
+    userId: string;
+    totalInterviews: number;
+    averageScore: number;
+    streakDays: number;
+    longestStreak: number;
+    completedGoals: number;
+    totalSubmissions: number;
+    rank: string;
+    battlePoints: number;
+    lastActivityAt: string | null;
+  };
+  subscription: {
+    id: string;
+    userId: string;
+    plan: string;
+    status: string;
+    stripeCustomerId: string | null;
+    stripeSubscriptionId: string | null;
+    nextBilling: string | null;
+    cancelledAt: string | null;
+    interviewsUsed: number;
+    interviewsLimit: number;
+    aiFeedbackEnabled: boolean;
+    codeExecutionEnabled: boolean;
+    createdAt: string;
+    updatedAt: string;
+  };
+  achievements: any[];
 }
-
-interface Stats {
-  totalInterviews: number;
-  averageScore: number;
-  streakDays: number;
-  completedGoals: number;
-}
-
-// ─── Mock Data ─────────────────────────────────────────────────────────────
-const mockProfile: Profile = {
-  fullName: "Alex Storm",
-  email: "alex.storm@nexus.io",
-  currentRole: "Software Engineer",
-  targetRole: "Senior Engineer",
-  experienceLevel: "mid",
-  avatarUrl: "",
-};
-
-const mockPreferences: Preferences = {
-  pressureLevel: "realistic",
-  interviewerPersona: "faang",
-  feedbackDetail: "detailed",
-  defaultInterviewTypes: {
-    technical: true,
-    behavioral: true,
-    systemDesign: false,
-  },
-};
-
-const mockStats: Stats = {
-  totalInterviews: 47,
-  averageScore: 78,
-  streakDays: 12,
-  completedGoals: 8,
-};
-
-const mockSubscription = {
-  plan: "warlord",
-  nextBilling: "2024-04-15",
-  usage: {
-    interviews: 8,
-    maxInterviews: 10,
-    aiFeedback: true,
-  },
-};
 
 // ─── Particle System ────────────────────────────────────────────────────────
 type Particle = {
@@ -338,9 +332,9 @@ function StreakDisplay({ days }: { days: number }) {
 // ─── Experience Level Selector ─────────────────────────────────────────────
 function ExperienceSelector({ value, onChange }: { value: string; onChange: (val: any) => void }) {
   const levels = [
-    { id: "junior", label: "Recruit", icon: Shield, color: "#22d3ee" },
-    { id: "mid", label: "Veteran", icon: Sword, color: "#a855f7" },
-    { id: "senior", label: "Elite", icon: Crown, color: "#fbbf24" },
+    { id: "recruit", label: "Recruit", icon: Shield, color: "#22d3ee" },
+    { id: "veteran", label: "Veteran", icon: Sword, color: "#a855f7" },
+    { id: "elite", label: "Elite", icon: Crown, color: "#fbbf24" },
   ];
 
   return (
@@ -399,7 +393,7 @@ function PressureSelector({ value, onChange }: { value: string; onChange: (val: 
 }
 
 // ─── Input Field ────────────────────────────────────────────────────────────
-function InputField({ label, value, onChange, type = "text", icon: Icon }: { label: string; value: string; onChange: (e: any) => void; type?: string; icon?: React.ElementType }) {
+function InputField({ label, value, onChange, type = "text", icon: Icon, placeholder = "" }: { label: string; value: string; onChange: (e: any) => void; type?: string; icon?: React.ElementType; placeholder?: string }) {
   return (
     <div className="group">
       <label className="block text-[10px] font-mono text-zinc-500 tracking-widest uppercase mb-2 group-focus-within:text-indigo-400 transition-colors">
@@ -415,6 +409,7 @@ function InputField({ label, value, onChange, type = "text", icon: Icon }: { lab
           type={type}
           value={value}
           onChange={onChange}
+          placeholder={placeholder}
           className="w-full bg-zinc-900/60 border border-white/[0.08] rounded-xl px-4 py-3 text-sm text-white font-mono placeholder-zinc-600 focus:outline-none focus:border-indigo-500/50 transition-all duration-300"
           style={{ fontFamily: "'JetBrains Mono', monospace" }}
         />
@@ -453,7 +448,7 @@ function SaveBar({ isDirty, isSaving, isSaved, onSave }: { isDirty: boolean; isS
 }
 
 // ─── Avatar Upload ───────────────────────────────────────────────────────────
-function AvatarUploader({ avatarUrl, fullName }: { avatarUrl?: string; fullName: string }) {
+function AvatarUploader({ avatarUrl, fullName }: { avatarUrl?: string | null; fullName: string }) {
   return (
     <div className="flex flex-col items-center">
       <motion.div
@@ -522,14 +517,16 @@ function DangerZone({ onExport, onDelete }: { onExport: () => void; onDelete: ()
 }
 
 // ─── Progress Snapshot Card ─────────────────────────────────────────────────
-function ProgressCard({ stats }: { stats: Stats }) {
+function ProgressCard({ stats }: { stats: UserProfile['stats'] }) {
+  const xpProgress = Math.round((stats.completedGoals / 10) * 100);
+  
   return (
     <div className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-zinc-900/60 backdrop-blur-xl p-8">
       <div className="absolute top-0 right-0 w-64 h-64 rounded-full opacity-10" style={{ background: "radial-gradient(circle, #6366f1, transparent)", transform: "translate(30%, -30%)" }} />
 
       <div className="flex flex-col md:flex-row items-center md:items-start gap-8">
         <div className="flex-shrink-0">
-          <XPProgressRing progress={Math.round((stats.completedGoals / 10) * 100)} size={160} />
+          <XPProgressRing progress={xpProgress} size={160} />
         </div>
 
         <div className="flex-grow space-y-6">
@@ -561,7 +558,7 @@ function ProgressCard({ stats }: { stats: Stats }) {
 }
 
 // ─── Stats Card ─────────────────────────────────────────────────────────────
-function StatsCard({ stats }: { stats: Stats }) {
+function StatsCard({ stats }: { stats: UserProfile['stats'] }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3 px-1">
@@ -580,46 +577,157 @@ function StatsCard({ stats }: { stats: Stats }) {
 
 // ─── Main Profile Page ─────────────────────────────────────────────────────
 export default function ProfilePage() {
-  const [profile, setProfile] = useState(mockProfile);
-  const [preferences, setPreferences] = useState(mockPreferences);
+
+  const {user, isLoaded} = useUser();
+  const {getToken} = useAuth();
+
+  const [profileData, setProfileData] = useState<UserProfile | null>(null);
+  const [loading, setLoading] = useState(true);
   const [formState, setFormState] = useState<"idle" | "dirty" | "saving" | "saved">("idle");
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const handleProfileChange = (field: keyof Profile, value: any) => {
-    setProfile((prev) => ({ ...prev, [field]: value }));
+  // Local state for form editing
+  const [editForm, setEditForm] = useState({
+    fullName: "",
+    email: "",
+    currentRole: "",
+    targetRole: "",
+    experienceLevel: "recruit" as "recruit" | "veteran" | "elite",
+  });
+
+  const [editPreferences, setEditPreferences] = useState({
+    pressureLevel: "realistic" as "relaxed" | "realistic" | "stress",
+    interviewerPersona: "generic",
+    feedbackDetail: "detailed" as "brief" | "detailed" | "granular",
+    defaultInterviewTypes: {
+      technical: true,
+      behavioral: true,
+      systemDesign: false,
+    },
+  });
+
+  const handleProfileChange = (field: keyof typeof editForm, value: any) => {
+    setEditForm((prev) => ({ ...prev, [field]: value }));
     setFormState("dirty");
   };
 
-  const handlePreferencesChange = (field: keyof Preferences, value: any) => {
-    setPreferences((prev) => ({ ...prev, [field]: value }));
+  const handlePreferencesChange = (field: keyof typeof editPreferences, value: any) => {
+    setEditPreferences((prev) => ({ ...prev, [field]: value }));
     setFormState("dirty");
   };
 
   const saveProfile = () => {
     setFormState("saving");
+    // TODO: Implement API call to save changes
     setTimeout(() => {
       setFormState("saved");
       setTimeout(() => setFormState("idle"), 2000);
     }, 1500);
   };
 
+  useEffect(()=>{
+    const fetchProfile = async () =>{
+      try {
+        setLoading(true);
+        const token = await getToken();
+
+        const response = await axios.get("http://localhost:8080/api/users/profile",{
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json"
+          }
+        });
+
+        console.log("response ",response);
+
+        const userData = response.data.userProfile;
+        setProfileData(userData);
+        
+        // Initialize edit forms with API data
+        setEditForm({
+          fullName: userData.fullName || "",
+          email: userData.email || "",
+          currentRole: userData.currentRole || "",
+          targetRole: userData.targetRole || "",
+          experienceLevel: userData.experienceLevel || "recruit",
+        });
+
+        setEditPreferences({
+          pressureLevel: userData.preferences?.pressureLevel || "realistic",
+          interviewerPersona: userData.preferences?.interviewerPersona || "generic",
+          feedbackDetail: userData.preferences?.feedbackDetail || "detailed",
+          defaultInterviewTypes: userData.preferences?.defaultInterviewTypes || {
+            technical: true,
+            behavioral: true,
+            systemDesign: false,
+          },
+        });
+      } catch (error) {
+        console.error("Failed to fetch profile:", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    if(isLoaded && user){
+      fetchProfile();
+    }
+  },[user, isLoaded, getToken])
+
   useEffect(() => {
-    const ctx = gsap.context(() => {
-      // Hero animation
-      gsap.fromTo(
-        ".hero-content > *",
-        { y: 40, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.8, stagger: 0.15, ease: "power3.out", delay: 0.2 }
-      );
-      // Card animations
-      gsap.fromTo(
-        ".profile-card",
-        { y: 50, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.6, stagger: 0.1, ease: "power2.out", scrollTrigger: { trigger: ".profile-card", start: "top 85%" } }
-      );
-    }, containerRef);
-    return () => ctx.revert();
-  }, []);
+    if (!loading && profileData) {
+      const ctx = gsap.context(() => {
+        // Hero animation
+        gsap.fromTo(
+          ".hero-content > *",
+          { y: 40, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.8, stagger: 0.15, ease: "power3.out", delay: 0.2 }
+        );
+        // Card animations
+        gsap.fromTo(
+          ".profile-card",
+          { y: 50, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.6, stagger: 0.1, ease: "power2.out", scrollTrigger: { trigger: ".profile-card", start: "top 85%" } }
+        );
+      }, containerRef);
+      return () => ctx.revert();
+    }
+  }, [loading, profileData]);
+
+  if (loading || !profileData) {
+    return (
+      <div className="min-h-screen flex items-center justify-center" style={{ background: "#0a0a0f" }}>
+        <motion.div
+          animate={{ rotate: 360 }}
+          transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+          className="w-12 h-12 border-2 border-indigo-500 border-t-transparent rounded-full"
+        />
+      </div>
+    );
+  }
+
+  const { stats, subscription, preferences } = profileData;
+
+  // Format next billing date
+  const formatDate = (dateString: string | null) => {
+    if (!dateString) return "N/A";
+    return new Date(dateString).toLocaleDateString('en-US', { 
+      month: 'short', 
+      day: 'numeric', 
+      year: 'numeric' 
+    });
+  };
+
+  // Get plan display name
+  const getPlanDisplayName = (plan: string) => {
+    const planNames: Record<string, string> = {
+      recruit: "Recruit",
+      soldier: "Soldier",
+      warlord: "Warlord",
+      legend: "Legend"
+    };
+    return planNames[plan] || plan.charAt(0).toUpperCase() + plan.slice(1);
+  };
 
   return (
     <div
@@ -710,7 +818,7 @@ export default function ProfilePage() {
           <div className="lg:col-span-2 space-y-8">
             {/* Progress Snapshot */}
             <div className="profile-card">
-              <ProgressCard stats={mockStats} />
+              <ProgressCard stats={stats} />
             </div>
 
             {/* Personal Details */}
@@ -727,23 +835,23 @@ export default function ProfilePage() {
 
               <div className="flex flex-col lg:flex-row gap-8">
                 <div className="lg:w-1/3">
-                  <AvatarUploader avatarUrl={profile.avatarUrl} fullName={profile.fullName} />
+                  <AvatarUploader avatarUrl={profileData.avatarUrl} fullName={editForm.fullName} />
                 </div>
 
                 <div className="lg:w-2/3 space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <InputField label="Call Sign" value={profile.fullName} onChange={(e) => handleProfileChange("fullName", e.target.value)} icon={User} />
-                    <InputField label="Comms Channel" value={profile.email} onChange={(e) => handleProfileChange("email", e.target.value)} type="email" icon={Bell} />
+                    <InputField label="Call Sign" value={editForm.fullName} onChange={(e) => handleProfileChange("fullName", e.target.value)} icon={User} />
+                    <InputField label="Comms Channel" value={editForm.email} onChange={(e) => handleProfileChange("email", e.target.value)} type="email" icon={Bell} />
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <InputField label="Current Rank" value={profile.currentRole} onChange={(e) => handleProfileChange("currentRole", e.target.value)} icon={Award} />
-                    <InputField label="Target Rank" value={profile.targetRole} onChange={(e) => handleProfileChange("targetRole", e.target.value)} icon={Target} />
+                    <InputField label="Current Rank" value={editForm.currentRole} onChange={(e) => handleProfileChange("currentRole", e.target.value)} icon={Award} placeholder="e.g. Software Engineer" />
+                    <InputField label="Target Rank" value={editForm.targetRole} onChange={(e) => handleProfileChange("targetRole", e.target.value)} icon={Target} placeholder="e.g. Senior Engineer" />
                   </div>
 
                   <div className="pt-4">
                     <label className="block text-[10px] font-mono text-zinc-500 tracking-widest uppercase mb-3">Combat Experience</label>
                     <ExperienceSelector
-                      value={profile.experienceLevel}
+                      value={editForm.experienceLevel}
                       onChange={(val) => handleProfileChange("experienceLevel", val)}
                     />
                   </div>
@@ -767,7 +875,7 @@ export default function ProfilePage() {
                 <div>
                   <label className="block text-[10px] font-mono text-zinc-500 tracking-widest uppercase mb-3">Pressure Level</label>
                   <PressureSelector
-                    value={preferences.pressureLevel}
+                    value={editPreferences.pressureLevel}
                     onChange={(val) => handlePreferencesChange("pressureLevel", val)}
                   />
                 </div>
@@ -775,7 +883,7 @@ export default function ProfilePage() {
                 <div>
                   <label className="block text-[10px] font-mono text-zinc-500 tracking-widest uppercase mb-3">Interviewer Type</label>
                   <select
-                    value={preferences.interviewerPersona}
+                    value={editPreferences.interviewerPersona}
                     onChange={(e) => handlePreferencesChange("interviewerPersona", e.target.value)}
                     className="w-full bg-zinc-900/60 border border-white/[0.08] rounded-xl px-4 py-3 text-sm text-white font-mono focus:outline-none focus:border-indigo-500/50 transition-all duration-300"
                   >
@@ -783,6 +891,7 @@ export default function ProfilePage() {
                     <option value="faang">FAANG Commander</option>
                     <option value="founder">Startup Founder</option>
                     <option value="lead">Technical Lead</option>
+                    <option value="generic">Generic</option>
                   </select>
                 </div>
 
@@ -796,7 +905,7 @@ export default function ProfilePage() {
                         whileHover={{ y: -2 }}
                         whileTap={{ scale: 0.97 }}
                         className={`flex-1 py-3 px-3 rounded-xl border transition-all duration-300 ${
-                          preferences.feedbackDetail === level
+                          editPreferences.feedbackDetail === level
                             ? "border-white/20 bg-zinc-900/90 text-indigo-400"
                             : "border-white/[0.06] bg-zinc-900/40 text-zinc-400 hover:text-white"
                         }`}
@@ -811,18 +920,18 @@ export default function ProfilePage() {
                   <label className="block text-[10px] font-mono text-zinc-500 tracking-widest uppercase mb-3">Mission Types</label>
                   <div className="space-y-3">
                     <ToggleSwitch
-                      checked={preferences.defaultInterviewTypes.technical}
-                      onChange={(checked) => handlePreferencesChange("defaultInterviewTypes", { ...preferences.defaultInterviewTypes, technical: checked })}
+                      checked={editPreferences.defaultInterviewTypes.technical}
+                      onChange={(checked) => handlePreferencesChange("defaultInterviewTypes", { ...editPreferences.defaultInterviewTypes, technical: checked })}
                       label="Technical Combat"
                     />
                     <ToggleSwitch
-                      checked={preferences.defaultInterviewTypes.behavioral}
-                      onChange={(checked) => handlePreferencesChange("defaultInterviewTypes", { ...preferences.defaultInterviewTypes, behavioral: checked })}
+                      checked={editPreferences.defaultInterviewTypes.behavioral}
+                      onChange={(checked) => handlePreferencesChange("defaultInterviewTypes", { ...editPreferences.defaultInterviewTypes, behavioral: checked })}
                       label="Behavioral Warfare"
                     />
                     <ToggleSwitch
-                      checked={preferences.defaultInterviewTypes.systemDesign}
-                      onChange={(checked) => handlePreferencesChange("defaultInterviewTypes", { ...preferences.defaultInterviewTypes, systemDesign: checked })}
+                      checked={editPreferences.defaultInterviewTypes.systemDesign}
+                      onChange={(checked) => handlePreferencesChange("defaultInterviewTypes", { ...editPreferences.defaultInterviewTypes, systemDesign: checked })}
                       label="System Design Ops"
                     />
                   </div>
@@ -834,7 +943,7 @@ export default function ProfilePage() {
           {/* Right Column */}
           <div className="space-y-8">
             {/* Quick Stats */}
-            <StatsCard stats={mockStats} />
+            <StatsCard stats={stats} />
 
             {/* Account Status */}
             <div className="profile-card relative overflow-hidden rounded-2xl border border-white/[0.08] bg-zinc-900/60 backdrop-blur-xl p-6">
@@ -844,18 +953,18 @@ export default function ProfilePage() {
                 </div>
                 <div>
                   <h3 className="text-lg font-bold text-white" style={{ fontFamily: "'Syne', sans-serif" }}>Rank Status</h3>
-                  <p className="text-[10px] font-mono text-zinc-500 tracking-widest uppercase">WARLORD TIER</p>
+                  <p className="text-[10px] font-mono text-zinc-500 tracking-widest uppercase">{getPlanDisplayName(subscription.plan).toUpperCase()} TIER</p>
                 </div>
               </div>
 
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-mono text-zinc-500">Current Plan</span>
-                  <span className="text-sm font-mono text-amber-400">Warlord Monthly</span>
+                  <span className="text-sm font-mono text-amber-400">{getPlanDisplayName(subscription.plan)} Monthly</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-mono text-zinc-500">Next Requisition</span>
-                  <span className="text-sm font-mono text-zinc-300">Apr 15, 2024</span>
+                  <span className="text-sm font-mono text-zinc-300">{formatDate(subscription.nextBilling)}</span>
                 </div>
 
                 <div className="pt-4 border-t border-white/[0.06]">
@@ -864,20 +973,28 @@ export default function ProfilePage() {
                     <div>
                       <div className="flex justify-between mb-1">
                         <span className="text-xs font-mono text-zinc-500">Combat Missions</span>
-                        <span className="text-xs font-mono text-zinc-300">{mockSubscription.usage.interviews}/{mockSubscription.usage.maxInterviews}</span>
+                        <span className="text-xs font-mono text-zinc-300">{subscription.interviewsUsed}/{subscription.interviewsLimit}</span>
                       </div>
                       <div className="h-2 bg-zinc-800 rounded-full overflow-hidden">
                         <motion.div
                           className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full"
                           initial={{ width: 0 }}
-                          animate={{ width: `${(mockSubscription.usage.interviews / mockSubscription.usage.maxInterviews) * 100}%` }}
+                          animate={{ width: `${Math.min((subscription.interviewsUsed / subscription.interviewsLimit) * 100, 100)}%` }}
                           transition={{ duration: 1, ease: "easeOut" }}
                         />
                       </div>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-xs font-mono text-zinc-500">AI Analysis</span>
-                      <span className="text-xs font-mono text-emerald-400">UNLIMITED</span>
+                      <span className={`text-xs font-mono ${subscription.aiFeedbackEnabled ? 'text-emerald-400' : 'text-zinc-500'}`}>
+                        {subscription.aiFeedbackEnabled ? 'UNLIMITED' : 'DISABLED'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-xs font-mono text-zinc-500">Code Execution</span>
+                      <span className={`text-xs font-mono ${subscription.codeExecutionEnabled ? 'text-emerald-400' : 'text-zinc-500'}`}>
+                        {subscription.codeExecutionEnabled ? 'ENABLED' : 'DISABLED'}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -916,3 +1033,4 @@ export default function ProfilePage() {
     </div>
   );
 }
+

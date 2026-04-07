@@ -1,0 +1,499 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  email           String   @unique
+  fullName        String
+  currentRole     String?
+  targetRole      String?
+  experienceLevel String   // recruit | soldier | veteran | elite | legend
+  avatarUrl       String?
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  preferences       UserPreferences?
+  stats             UserStats?
+  subscription      Subscription?
+  achievements      UserAchievement[]
+  leaderboardSnaps  Leaderboard[]
+  notifications     Notification[]
+  courseProgress    CourseProgress[]
+  moduleProgress    ModuleProgress[]
+  interviewSessions InterviewSession[]
+  submissions       Submission[]
+  auditLogs         AuditLog[]
+
+  @@map("users")
+}
+
+model UserPreferences {
+  id     String @id @default(auto()) @map("_id") @db.ObjectId
+  userId String @unique @db.ObjectId
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  pressureLevel      String  // low | realistic | nightmare
+  interviewerPersona String  // faang | startup | generic
+  feedbackDetail     String  // brief | detailed | brutal
+  preferredLanguage  String  @default("python")
+
+  // JSON toggles — e.g. { technical: true, behavioral: true, systemDesign: false }
+  defaultInterviewTypes Json @default("{\"technical\": true, \"behavioral\": true, \"systemDesign\": false}")
+
+  @@map("user_preferences")
+}
+
+
+model UserStats {
+  id     String @id @default(auto()) @map("_id") @db.ObjectId
+  userId String @unique @db.ObjectId
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  totalInterviews  Int   @default(0)
+  averageScore     Float @default(0)
+  streakDays       Int   @default(0)
+  longestStreak    Int   @default(0)  // NEW: track all-time best
+  completedGoals   Int   @default(0)
+  totalSubmissions Int   @default(0)
+  rank             String @default("recruit")
+
+  // Points used for leaderboard ranking
+  battlePoints     Int   @default(0)
+
+  // Last activity — used for streak calculation
+  lastActivityAt   DateTime?
+
+  @@map("user_stats")
+}
+
+
+
+model Subscription {
+  id     String @id @default(auto()) @map("_id") @db.ObjectId
+  userId String @unique @db.ObjectId
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  plan   String  // recruit(free) | soldier | warlord | legend
+  status String  // active | cancelled | expired | trialing
+
+  // Billing
+  stripeCustomerId    String?
+  stripeSubscriptionId String?
+  nextBilling         DateTime?
+  cancelledAt         DateTime?
+
+  // Usage
+  interviewsUsed    Int     @default(0)
+  interviewsLimit   Int     @default(10)
+  aiFeedbackEnabled Boolean @default(false)
+  codeExecutionEnabled Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("subscriptions")
+}
+
+
+
+
+
+// ═══════════════════════════════════════════════════════════
+// GAMIFICATION
+// ═══════════════════════════════════════════════════════════
+
+model Achievement {
+  id          String @id @default(auto()) @map("_id") @db.ObjectId
+  slug        String @unique  // e.g. "first_blood", "streak_7"
+  title       String
+  description String
+  icon        String          // emoji or URL
+  rarity      String          // common | rare | epic | legendary
+  points      Int    @default(0) // battle points awarded on unlock
+  isActive    Boolean @default(true)
+
+  userAchievements UserAchievement[]
+
+  @@map("achievements")
+}
+
+
+
+model UserAchievement {
+  id            String @id @default(auto()) @map("_id") @db.ObjectId
+  userId        String @db.ObjectId
+  user          User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievementId String @db.ObjectId
+  achievement   Achievement @relation(fields: [achievementId], references: [id])
+
+  earnedAt DateTime @default(now())
+  // Optional: context about how it was earned
+  context  Json?    // e.g. { sessionId: "...", score: 95 }
+
+  @@unique([userId, achievementId]) // can't earn the same twice
+  @@map("user_achievements")
+}
+
+// Periodic leaderboard snapshots (daily/weekly/all-time)
+model Leaderboard {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String   @db.ObjectId
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  battlePoints Int
+  rank         String   // computed rank at snapshot time
+  position     Int      // numeric leaderboard position
+  period       String   // "daily" | "weekly" | "all_time"
+  snapshotAt   DateTime @default(now())
+
+  @@index([period, position])
+  @@index([userId, period])
+  @@map("leaderboard")
+}
+
+
+
+
+
+// ═══════════════════════════════════════════════════════════
+// NOTIFICATIONS
+// ═══════════════════════════════════════════════════════════
+
+
+
+
+
+model Notification {
+  id     String @id @default(auto()) @map("_id") @db.ObjectId
+  userId String @db.ObjectId
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  type    String  // achievement | streak | system | reminder
+  title   String
+  body    String
+  read    Boolean  @default(false)
+  readAt  DateTime?
+  // Optional deep-link data
+  meta    Json?    // e.g. { achievementId: "...", url: "/achievements" }
+
+  createdAt DateTime @default(now())
+
+  @@index([userId, read])
+  @@map("notifications")
+}
+
+
+
+// ═══════════════════════════════════════════════════════════
+// COURSES & MODULES
+// ═══════════════════════════════════════════════════════════
+
+
+
+
+model Course {
+  id          String @id @default(auto()) @map("_id") @db.ObjectId
+  slug        String @unique
+  title       String
+  description String
+  language    String // python | cpp | java | javascript | go | rust
+  languageId  Int    // Judge0 language ID
+  difficulty  String // recruit | soldier | veteran | elite | legend
+  thumbnail   String // emoji or URL
+  totalModules     Int
+  estimatedHours   Float   // more precise than string "18 hours"
+  studentsEnrolled Int     @default(0)
+  rating           Float   @default(0)
+  ratingCount      Int     @default(0) // NEW: to compute weighted avg
+  tags             String[]
+  isPublished      Boolean @default(false)
+
+  modules   Module[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([language, difficulty])
+  @@map("courses")
+}
+
+
+
+model Module {
+  id       String @id @default(auto()) @map("_id") @db.ObjectId
+  courseId String @db.ObjectId
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  title       String  // "Battlefield Basics"
+  description String
+  type        String  // lesson | coding | quiz
+  duration    String  // "45 min"
+  order       Int
+
+  // Optional link to a coding challenge
+  challengeId String?   @db.ObjectId
+  challenge   Challenge? @relation(fields: [challengeId], references: [id])
+
+  // Content for lesson-type modules (markdown)
+  content   String?
+
+  progress  ModuleProgress[]
+
+  @@index([courseId, order])
+  @@map("modules")
+}
+
+
+
+
+
+
+
+// ═══════════════════════════════════════════════════════════
+// CHALLENGES (shared across courses + interviews)
+// ═══════════════════════════════════════════════════════════
+
+
+
+
+model Challenge {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  title       String
+  problem     String  // Full markdown
+  starterCode String
+  solution    String? // Hidden reference solution
+
+  type       String  // coding | conceptual | behavioral | system_design
+  difficulty String  // recruit | easy | medium | hard | legend
+  category   String  // arrays | graphs | oop | behavioral_scenario | ...
+  language   String? // null for conceptual/behavioral
+
+  hints       String[]
+  tags        String[]
+
+  // Stats
+  usageCount    Int   @default(0)
+  averageScore  Float @default(0)
+  successRate   Float @default(0) // NEW: % of users who passed
+
+  testCases          TestCase[]
+  module             Module[]          // one challenge can appear in multiple modules
+  interviewQuestions InterviewQuestion[]
+
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([type, difficulty])
+  @@index([category])
+  @@map("challenges")
+}
+
+
+
+model TestCase {
+  id          String @id @default(auto()) @map("_id") @db.ObjectId
+  challengeId String @db.ObjectId
+  challenge   Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+
+  input          String
+  expectedOutput String
+  isHidden       Boolean @default(false)
+  description    String?
+  order          Int
+  // Time/memory limits per test case (override challenge defaults)
+  timeLimitMs    Int?
+  memoryLimitKb  Int?
+
+  @@index([challengeId, order])
+  @@map("test_cases")
+}
+
+
+
+
+
+
+// ═══════════════════════════════════════════════════════════
+// INTERVIEW SESSIONS
+// ═══════════════════════════════════════════════════════════
+
+
+
+
+model InterviewSession {
+  id     String @id @default(auto()) @map("_id") @db.ObjectId
+  userId String @db.ObjectId
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  title      String
+  difficulty String
+  status     String  // active | completed | abandoned
+  // Config snapshot at session start (so future preference changes don't affect history)
+  configSnapshot Json? // { pressureLevel, persona, types }
+
+  questions            InterviewQuestion[]
+  currentQuestionIndex Int @default(0)
+
+  // Results
+  overallScore    Float?
+  overallFeedback String?  // AI battle report
+  battlePoints    Int?     // points awarded for this session
+
+  createdAt   DateTime  @default(now())
+  completedAt DateTime?
+  abandonedAt DateTime?
+
+  @@index([userId, status])
+  @@index([userId, createdAt]) // for history queries
+  @@map("interview_sessions")
+}
+
+
+
+
+model InterviewQuestion {
+  id          String           @id @default(auto()) @map("_id") @db.ObjectId
+  interviewId String           @db.ObjectId
+  interview   InterviewSession @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+
+  challengeId  String    @db.ObjectId
+  challenge    Challenge @relation(fields: [challengeId], references: [id])
+
+  // Snapshot of challenge text at time of interview (immutable history)
+  questionText String
+  type         String  // snapshot of challenge.type
+
+  // User interaction
+  userAnswer String?
+  feedback   String?  // AI mentor feedback
+  score      Float?   // 0–100
+
+  // Time tracking
+  startedAt  DateTime?
+  answeredAt DateTime?
+
+  order       Int
+  submissions Submission[]
+
+  @@index([interviewId, order])
+  @@map("interview_questions")
+}
+
+
+
+
+// ═══════════════════════════════════════════════════════════
+// CODE EXECUTION & PROGRESS
+// ═══════════════════════════════════════════════════════════
+
+
+
+
+model Submission {
+  id     String @id @default(auto()) @map("_id") @db.ObjectId
+  userId String @db.ObjectId
+  user   User   @relation(fields: [userId], references: [id])
+
+  interviewQuestionId String?            @db.ObjectId
+  interviewQuestion   InterviewQuestion? @relation(fields: [interviewQuestionId], references: [id])
+
+  code     String
+  language String
+
+  // Judge0 results
+  status        String  // accepted | wrong_answer | tle | runtime_error | compile_error
+  output        String?
+  errorMessage  String? // NEW: compiler/runtime error text
+  executionTime Float?  // ms
+  memoryUsed    Int?    // KB
+
+  // Per-test-case results array
+  // [{ testCaseId, passed, input, expected, actual, executionTime }]
+  testResults Json?
+
+  submittedAt DateTime @default(now())
+
+  @@index([userId, submittedAt])
+  @@index([interviewQuestionId])
+  @@map("submissions")
+}
+
+
+
+
+model CourseProgress {
+  id       String @id @default(auto()) @map("_id") @db.ObjectId
+  userId   String @db.ObjectId
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId String @db.ObjectId
+
+  completedModules String[] @db.ObjectId // array of module IDs
+  currentModule    String?  @db.ObjectId
+  percentComplete  Float    @default(0)
+
+  startedAt   DateTime  @default(now())
+  completedAt DateTime?
+
+  @@unique([userId, courseId])
+  @@map("course_progress")
+}
+
+
+
+model ModuleProgress {
+  id       String @id @default(auto()) @map("_id") @db.ObjectId
+  userId   String @db.ObjectId
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade) // FIXED: was missing
+  moduleId String @db.ObjectId
+  module   Module @relation(fields: [moduleId], references: [id])
+
+  status      String    // locked | available | in_progress | completed
+  completedAt DateTime?
+  // Store quiz scores or lesson read time
+  meta        Json?
+
+  @@unique([userId, moduleId])
+  @@map("module_progress")
+}
+
+
+
+
+// ═══════════════════════════════════════════════════════════
+// AUDIT LOG
+// ═══════════════════════════════════════════════════════════
+
+
+
+model AuditLog {
+  id     String @id @default(auto()) @map("_id") @db.ObjectId
+  userId String @db.ObjectId
+  user   User   @relation(fields: [userId], references: [id])
+
+  action   String // e.g. "session.start", "submission.create", "plan.upgrade"
+  entity   String // "InterviewSession" | "Submission" | "Subscription"
+  entityId String @db.ObjectId
+  meta     Json?  // any extra context
+
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([entity, entityId])
+  @@map("audit_logs")
+}
