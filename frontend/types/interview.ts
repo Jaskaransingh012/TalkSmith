@@ -12,15 +12,67 @@ export interface FeedbackMetrics {
 }
 
 export interface Question {
-  questionId: string | null;
-  questionText: string;
-  type: 'coding' | 'conceptual' | 'behavioral';
-  difficulty: 'easy' | 'medium' | 'hard';
-  userAnswer: string;
-  feedback: string;
-  score: number | null;
-  answeredAt: string | null;
   _id: string;
+
+  // 📝 Basic Info
+  title: string;
+  slug: string;
+  difficulty: 'easy' | 'medium' | 'hard';
+  type: 'coding' | 'conceptual' | 'behavioral';
+
+  // 📖 Problem
+  description: string;
+
+  // 📥📤 I/O
+  inputFormat: string;
+  outputFormat: string;
+
+  // ⚙️ Constraints
+  constraints: string[];
+
+  // 🧪 Examples
+  examples: Example[];
+
+  // 🔍 Test Cases
+  testCases: TestCase[];
+
+  // 💻 Starter Code (ALL languages required)
+  starterCode: StarterCodeMap ;
+
+  // 🧠 Function Signature
+  functionSignature: {
+    name: string;
+    returnType: string;
+    params: { name: string; type: string }[];
+  };
+
+  // 👤 User
+  userAnswer?: string;
+  feedback?: string;
+  score?: number | null;
+  answeredAt?: string | null;
+}
+
+export interface Example {
+  input: string;
+  output: string;
+  explanation?: string;
+}
+
+export interface StarterCodeMap {
+  cpp: string;
+  java: string;
+  python: string;
+  javascript: string;
+  typescript: string;
+}
+
+
+
+export interface TestCase {
+  input: string;
+  output: string;
+  isHidden?: boolean; // for evaluation
 }
 
 export interface InterviewState {

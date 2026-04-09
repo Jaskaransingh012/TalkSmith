@@ -1,3 +1,5 @@
-import { ClerkExpressRequireAuth } from "@clerk/clerk-sdk-node";
+const { ClerkExpressRequireAuth } = require("@clerk/clerk-sdk-node");
 
-export const requireAuth = ClerkExpressRequireAuth();
+const requireAuth = ClerkExpressRequireAuth();
+
+module.exports = { requireAuth };

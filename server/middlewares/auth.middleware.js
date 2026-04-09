@@ -1,7 +1,6 @@
 const { verifyToken } = require("@clerk/backend");
 
-
-export const requireAuth = async(req, res, next) => {
+const requireAuth = async(req, res, next) => {
   try{
     const header = req.headers.authorization;
     if (!header) return res.status(401).json({ message: "No token" });
@@ -16,4 +15,6 @@ export const requireAuth = async(req, res, next) => {
   }catch{
     return res.status(401).json({ message: "Invalid token" });
   }
-}
+};
+
+module.exports = { requireAuth, protect: requireAuth };
